@@ -10,6 +10,7 @@ from mc_migrator.phase2_ast.loader_converter import (
     collect_forge_deferred_holders,
     convert_fabric_file_to_neoforge,
     convert_forge_like_file_to_fabric,
+    convert_forge_to_neoforge_structural,
 )
 from mc_migrator.phase2_ast.mapping_bridge import discover_cached_mapping_file
 from mc_migrator.phase2_ast.project_index import build_project_index
@@ -127,6 +128,7 @@ def run_phase2(
     # Si convertimos Forge/NeoForge -> Fabric, recopilar todos los holders DeferredRegister del proyecto
     forge_to_fabric = project.loader in ("forge", "neoforge") and profile.loader == "fabric"
     fabric_to_neoforge = project.loader == "fabric" and profile.loader == "neoforge"
+    forge_to_neoforge = project.loader == "forge" and profile.loader == "neoforge"
     project_holders = collect_forge_deferred_holders(project.java_files) if forge_to_fabric else set()
     mod_id_fallback = project.mod_id or "migratedmod"
 
@@ -164,6 +166,9 @@ def run_phase2(
                 profile=profile,
                 mod_id_fallback=mod_id_fallback,
             )
+            hits.extend(cl_hits)
+        elif forge_to_neoforge:
+            updated, cl_hits = convert_forge_to_neoforge_structural(updated)
             hits.extend(cl_hits)
 
         post_transform_contents[rel_path] = updated

@@ -2,13 +2,57 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
 from mc_migrator.config import TargetProfile
 from mc_migrator.phase2_ast.java_model import parse_java_file
 from mc_migrator.phase2_ast.transformer import _ensure_imports
 from mc_migrator.reporting.models import RuleHit
 from mc_migrator.versioning import V_1_21, V_1_21_2
+
+
+# Mapeo completo de registros estándar de Minecraft para DeferredRegister <-> BuiltInRegistries
+DEFERRED_REGISTRY_MAP: Dict[str, str] = {
+    "ITEM": "ITEM",
+    "ITEMS": "ITEM",
+    "BLOCK": "BLOCK",
+    "BLOCKS": "BLOCK",
+    "BLOCK_ENTITY_TYPE": "BLOCK_ENTITY_TYPE",
+    "BLOCK_ENTITY_TYPES": "BLOCK_ENTITY_TYPE",
+    "ENTITY_TYPE": "ENTITY_TYPE",
+    "ENTITY_TYPES": "ENTITY_TYPE",
+    "SOUND_EVENT": "SOUND_EVENT",
+    "SOUND_EVENTS": "SOUND_EVENT",
+    "CREATIVE_MODE_TAB": "CREATIVE_MODE_TAB",
+    "CREATIVE_MODE_TABS": "CREATIVE_MODE_TAB",
+    "MENU": "MENU",
+    "MENU_TYPE": "MENU",
+    "MENU_TYPES": "MENU",
+    "MENUS": "MENU",
+    "MOB_EFFECT": "MOB_EFFECT",
+    "MOB_EFFECTS": "MOB_EFFECT",
+    "POTION": "POTION",
+    "POTIONS": "POTION",
+    "PARTICLE_TYPE": "PARTICLE_TYPE",
+    "PARTICLE_TYPES": "PARTICLE_TYPE",
+    "RECIPE_TYPE": "RECIPE_TYPE",
+    "RECIPE_TYPES": "RECIPE_TYPE",
+    "RECIPE_SERIALIZER": "RECIPE_SERIALIZER",
+    "RECIPE_SERIALIZERS": "RECIPE_SERIALIZER",
+    "DATA_COMPONENT_TYPE": "DATA_COMPONENT_TYPE",
+    "DATA_COMPONENT_TYPES": "DATA_COMPONENT_TYPE",
+    "FLUID": "FLUID",
+    "FLUIDS": "FLUID",
+    "ATTRIBUTE": "ATTRIBUTE",
+    "ATTRIBUTES": "ATTRIBUTE",
+}
+
+
+def _resolve_builtin_registry_key(reg_arg: str) -> str | None:
+    upper = reg_arg.strip().upper()
+    # Tomar el último identificador tras `.` (ej. ForgeRegistries.SOUND_EVENTS -> SOUND_EVENTS)
+    tail = upper.rsplit(".", 1)[-1]
+    return DEFERRED_REGISTRY_MAP.get(tail)
 
 
 def _id_factory_expr(mod_id_expr: str, path_expr: str, profile: TargetProfile) -> Tuple[str, str]:
@@ -50,7 +94,7 @@ def _strip_unused_loader_imports(source: str, prefixes: Tuple[str, ...]) -> str:
 
 
 def collect_forge_deferred_holders(java_files: List[Path]) -> Set[str]:
-    """Escanea el proyecto para recopilar nombres de campos `RegistryObject` / `DeferredItem` / `DeferredBlock` / `DeferredHolder`."""
+    """Escanea todo el mod para recopilar nombres de `RegistryObject` / `DeferredItem` / `DeferredBlock` / `DeferredHolder`."""
     holders: Set[str] = set()
     pat = re.compile(
         r"\b(?:RegistryObject|DeferredHolder|DeferredItem|DeferredBlock)\s*<[^>]+>\s+([A-Za-z_][A-Za-z0-9_]*)\s*="
@@ -65,27 +109,94 @@ def collect_forge_deferred_holders(java_files: List[Path]) -> Set[str]:
     return holders
 
 
+def _convert_common_subscribe_events_to_fabric(
+    source: str,
+    add_imports: Set[str],
+    hits: List[RuleHit],
+) -> Tuple[str, List[str]]:
+    """Convierte listeners `@SubscribeEvent` frecuentes a registros de Fabric API en `onInitialize()`."""
+    registrations: List[str] = []
+
+    # Mapeo de tipo de evento Forge/NeoForge -> (fabric_register_template, imports)
+    event_map = {
+        "ServerStartingEvent": (
+            "ServerLifecycleEvents.SERVER_STARTING.register(server -> {method}(server));",
+            ["net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents"],
+            "MinecraftServer server",
+            "event.getServer()",
+            "server",
+        ),
+        "ServerStoppingEvent": (
+            "ServerLifecycleEvents.SERVER_STOPPING.register(server -> {method}(server));",
+            ["net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents"],
+            "MinecraftServer server",
+            "event.getServer()",
+            "server",
+        ),
+        "RegisterCommandsEvent": (
+            "CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {method}(dispatcher));",
+            [
+                "net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback",
+                "com.mojang.brigadier.CommandDispatcher",
+                "net.minecraft.commands.CommandSourceStack",
+            ],
+            "CommandDispatcher<CommandSourceStack> dispatcher",
+            "event.getDispatcher()",
+            "dispatcher",
+        ),
+    }
+
+    sub_re = re.compile(
+        r"([ \t]*)@SubscribeEvent\s*\r?\n"
+        r"\1(?:public|private|protected)?\s*(?:static\s+)?void\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*([A-Za-z_][A-Za-z0-9_.]*)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*\{",
+        flags=re.MULTILINE,
+    )
+
+    def _repl_sub(m: re.Match) -> str:
+        indent, method_name, ev_type, ev_var = m.groups()
+        simple_ev = ev_type.rsplit(".", 1)[-1]
+        if simple_ev not in event_map:
+            return m.group(0)
+        reg_tpl, imps, new_param, _getter, _arg = event_map[simple_ev]
+        for imp in imps:
+            add_imports.add(imp)
+        if "MinecraftServer" in new_param:
+            add_imports.add("net.minecraft.server.MinecraftServer")
+        registrations.append(reg_tpl.format(method=method_name))
+        hits.append(
+            RuleHit(
+                "cross-subscribe-event-converted",
+                "cross_loader",
+                1,
+                f"`@SubscribeEvent {method_name}({simple_ev})` convertido a callback Fabric API",
+            )
+        )
+        return f"{indent}private static void {method_name}({new_param}) {{"
+
+    out = sub_re.sub(_repl_sub, source)
+
+    # Reemplazar `event.getServer()` / `event.getDispatcher()` dentro de métodos convertidos
+    if registrations:
+        out = re.sub(r"\b[A-Za-z_][A-Za-z0-9_]*\.getServer\s*\(\s*\)", "server", out)
+        out = re.sub(r"\b[A-Za-z_][A-Za-z0-9_]*\.getDispatcher\s*\(\s*\)", "dispatcher", out)
+
+    return out, registrations
+
+
 def convert_forge_like_file_to_fabric(
     source: str,
     profile: TargetProfile,
     mod_id_fallback: str,
     project_holders: Set[str],
 ) -> Tuple[str, List[RuleHit]]:
-    """Convierte estructuras de Forge/NeoForge a Fabric en un archivo Java:
-    - `@Mod(...)` -> `implements ModInitializer` + constructor -> `@Override public void onInitialize()`
-    - `DeferredRegister` + `RegistryObject`/`DeferredItem`/`DeferredBlock`/`DeferredHolder` -> `Registry.register(...)`
-    - `<HOLDER>.get()` -> `<HOLDER>`
-    - `ModList.get().isLoaded(...)`, `FMLPaths.CONFIGDIR.get()`, `FMLEnvironment.dist` -> `FabricLoader`
-    """
+    """Convierte estructuras reales de Forge/NeoForge a Fabric."""
     current = source
     hits: List[RuleHit] = []
     add_imports: Set[str] = set()
-    remove_imports: Set[str] = set()
 
-    # 1. Detectar mapas de DeferredRegister locales: varName -> ("ITEM"|"BLOCK", modIdExpr)
+    # 1. Detectar DeferredRegister (Items, Blocks, BlockEntities, Entities, Sounds, Tabs, Menus, Effects, etc.)
     deferred_regs: Dict[str, Tuple[str, str]] = {}
 
-    # Patrón NeoForge: DeferredRegister.createItems(MOD_ID) / createBlocks(MOD_ID)
     dr_nf_re = re.compile(
         r"^[ \t]*(?:(?:public|private|protected)[ \t]+)?(?:static[ \t]+)?(?:final[ \t]+)?"
         r"DeferredRegister(?:\.(?:Items|Blocks)|<[^>]+>)?[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*"
@@ -96,11 +207,10 @@ def convert_forge_like_file_to_fabric(
         var_name, factory, mod_expr = m.group(1), m.group(2), m.group(3).strip()
         kind = "ITEM" if factory == "createItems" else "BLOCK"
         deferred_regs[var_name] = (kind, mod_expr)
-        hits.append(RuleHit("cross-dr-remove", "cross_loader", 1, f"Convertido `DeferredRegister` `{var_name}` ({kind}) a registro directo Fabric"))
+        hits.append(RuleHit("cross-dr-remove", "cross_loader", 1, f"Convertido `DeferredRegister` `{var_name}` ({kind}) a registro Fabric"))
         return ""
     current = dr_nf_re.sub(_strip_dr_nf, current)
 
-    # Patrón Forge/NeoForge genérico: DeferredRegister.create(ForgeRegistries.ITEMS / Registries.ITEM, MOD_ID)
     dr_gen_re = re.compile(
         r"^[ \t]*(?:(?:public|private|protected)[ \t]+)?(?:static[ \t]+)?(?:final[ \t]+)?"
         r"DeferredRegister<[^>]+>[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*"
@@ -109,20 +219,17 @@ def convert_forge_like_file_to_fabric(
     )
     def _strip_dr_gen(m: re.Match) -> str:
         var_name, reg_arg, mod_expr = m.group(1), m.group(2).strip(), m.group(3).strip()
-        if "ITEM" in reg_arg.upper():
-            kind = "ITEM"
-        elif "BLOCK" in reg_arg.upper():
-            kind = "BLOCK"
-        else:
+        kind = _resolve_builtin_registry_key(reg_arg)
+        if not kind:
             return m.group(0)
         deferred_regs[var_name] = (kind, mod_expr)
-        hits.append(RuleHit("cross-dr-remove", "cross_loader", 1, f"Convertido `DeferredRegister` `{var_name}` ({kind}) a registro directo Fabric"))
+        hits.append(RuleHit("cross-dr-remove", "cross_loader", 1, f"Convertido `DeferredRegister` `{var_name}` ({kind}) a registro Fabric"))
         return ""
     current = dr_gen_re.sub(_strip_dr_gen, current)
 
     # 2. Convertir campos `RegistryObject<T>` / `DeferredItem<T>` / `DeferredBlock<T>` / `DeferredHolder<R, T>`
     holder_decl_re = re.compile(
-        r"([ \t]*(?:public|private|protected)?\s*(?:static\s+)?(?:final\s+)?)"
+        r"([ \t]*(?:(?:public|private|protected)[ \t]+)?(?:static[ \t]+)?(?:final[ \t]+)?)"
         r"(?:RegistryObject|DeferredItem|DeferredBlock|DeferredHolder)\s*<([^>]+)>\s+"
         r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"
         r"([A-Za-z_][A-Za-z0-9_]*)\.(register|registerSimpleItem|registerSimpleBlock)\s*\(\s*(\"[^\"]+\")\s*,\s*(.+?)\s*\)\s*;",
@@ -133,11 +240,9 @@ def convert_forge_like_file_to_fabric(
         if dr_var not in deferred_regs:
             return m.group(0)
         kind, mod_expr = deferred_regs[dr_var]
-        # Tipo concreto final (para DeferredHolder<Item, MyItem> tomar el último)
         type_parts = [p.strip() for p in generic_inner.split(",")]
         concrete_type = type_parts[-1]
 
-        # Desenvolver lambda `() -> expr`
         body_expr = rhs.strip()
         lam_m = re.match(r"^\(\s*\)\s*->\s*([\s\S]+)$", body_expr)
         if lam_m:
@@ -154,7 +259,6 @@ def convert_forge_like_file_to_fabric(
         add_imports.add("net.minecraft.core.registries.BuiltInRegistries")
         add_imports.add(id_import)
 
-        # Inyectar .setId(...) si destino >= 1.21.2 y aún no lo tiene
         if profile.mc_version_obj >= V_1_21_2 and ".setId(" not in body_expr and ".registryKey(" not in body_expr:
             if kind == "ITEM":
                 body_expr, n_sub = re.subn(
@@ -182,21 +286,24 @@ def convert_forge_like_file_to_fabric(
                 "cross-holder-to-registry",
                 "cross_loader",
                 1,
-                f"`{field_name}` convertido de `DeferredRegister` a `Registry.register(BuiltInRegistries.{kind}, ...)`",
+                f"`{field_name}` convertido a `Registry.register(BuiltInRegistries.{kind}, ...)`",
             )
         )
         return f"{prefix}{concrete_type} {field_name} = Registry.register(BuiltInRegistries.{kind}, {id_expr}, {body_expr});"
 
     current = holder_decl_re.sub(_convert_holder, current)
 
-    # 3. Convertir `<HOLDER>.get()` -> `<HOLDER>` para todos los holders convertidos en el proyecto
+    # 3. Desempaquetar `<HOLDER>.get()` -> `<HOLDER>`
     for h_name in sorted(project_holders):
         get_pat = re.compile(rf"\b({re.escape(h_name)})\.get\s*\(\s*\)")
         if get_pat.search(current):
             current = get_pat.sub(r"\1", current)
             hits.append(RuleHit("cross-holder-unwrap-get", "cross_loader", 1, f"`{h_name}.get()` → `{h_name}`"))
 
-    # 4. Convertir `@Mod(...) public class Main` -> `implements ModInitializer` + constructor -> `onInitialize()`
+    # 4. Convertir `@SubscribeEvent` comunes (ServerStarting, ServerStopping, RegisterCommands)
+    current, event_regs = _convert_common_subscribe_events_to_fabric(current, add_imports, hits)
+
+    # 5. Convertir `@Mod(...) public class Main` -> `implements ModInitializer` + constructor -> `onInitialize()`
     at_mod_re = re.compile(
         r"^[ \t]*@Mod\s*\([^)]*\)\s*\r?\n([ \t]*public\s+class\s+([A-Za-z_][A-Za-z0-9_]*))([^{]*)\{",
         flags=re.MULTILINE,
@@ -212,18 +319,19 @@ def convert_forge_like_file_to_fabric(
         add_imports.add("net.fabricmc.api.ModInitializer")
         hits.append(RuleHit("cross-mod-to-initializer", "cross_loader", 1, f"`@Mod class {cls_name}` → `implements ModInitializer`"))
 
-        # Convertir constructor del mod `public ClsName(IEventBus ...)` o `public ClsName()` en `@Override public void onInitialize()`
         ctor_re = re.compile(
             rf"([ \t]*)public\s+{re.escape(cls_name)}\s*\([^)]*\)\s*\{{",
             flags=re.MULTILINE,
         )
         def _repl_ctor(cm: re.Match) -> str:
             indent = cm.group(1)
+            extra_regs = ""
+            for reg_stmt in event_regs:
+                extra_regs += f"\n{indent}    {reg_stmt}"
             hits.append(RuleHit("cross-ctor-to-oninit", "cross_loader", 1, f"Constructor `{cls_name}(...)` → `@Override public void onInitialize()`"))
-            return f"{indent}@Override\n{indent}public void onInitialize() {{"
+            return f"{indent}@Override\n{indent}public void onInitialize() {{{extra_regs}"
         current = ctor_re.sub(_repl_ctor, current, count=1)
 
-        # Limpiar llamadas boilerplate de bus de eventos dentro de onInitialize
         for dr_var in deferred_regs:
             current = re.sub(
                 rf"^[ \t]*{re.escape(dr_var)}\.register\s*\([^)]*\)\s*;\s*\r?\n?",
@@ -237,14 +345,23 @@ def convert_forge_like_file_to_fabric(
             current,
             flags=re.MULTILINE,
         )
-        current = re.sub(
-            r"^([ \t]*)((?:MinecraftForge|NeoForge)\.EVENT_BUS\.register\s*\([^;]+\);)",
-            r"\1// [mc-migrate] Revisar registro de eventos Forge/NeoForge -> Fabric API: \2",
-            current,
-            flags=re.MULTILINE,
-        )
+        # Si aún quedan @SubscribeEvent no convertidos, dejar aviso en EVENT_BUS.register; si todos se convirtieron, eliminarlo
+        if "@SubscribeEvent" in current:
+            current = re.sub(
+                r"^([ \t]*)((?:MinecraftForge|NeoForge)\.EVENT_BUS\.register\s*\([^;]+\);)",
+                r"\1// [mc-migrate] Revisar listeners @SubscribeEvent restantes -> Fabric API: \2",
+                current,
+                flags=re.MULTILINE,
+            )
+        else:
+            current = re.sub(
+                r"^[ \t]*(?:MinecraftForge|NeoForge)\.EVENT_BUS\.register\s*\([^;]+\)\s*;\s*\r?\n?",
+                "",
+                current,
+                flags=re.MULTILINE,
+            )
 
-    # 5. Utilidades de entorno / loader Forge/NeoForge -> FabricLoader
+    # 6. Utilidades de entorno Forge/NeoForge -> FabricLoader
     loader_rewrites = [
         (
             re.compile(r"\bModList\.get\s*\(\s*\)\.isLoaded\s*\("),
@@ -273,9 +390,51 @@ def convert_forge_like_file_to_fabric(
                 add_imports.add("net.fabricmc.api.EnvType")
             hits.append(RuleHit("cross-loader-util", "cross_loader", 1, msg))
 
-    if add_imports or remove_imports:
-        current = _ensure_imports(current, add_imports, remove_imports)
+    if add_imports:
+        current = _ensure_imports(current, add_imports, set())
     current = _strip_unused_loader_imports(current, ("net.minecraftforge.", "net.neoforged."))
+    return current, hits
+
+
+def convert_forge_to_neoforge_structural(source: str) -> Tuple[str, List[RuleHit]]:
+    """Convierte patrones estructurales de Forge -> NeoForge (constructor con IEventBus y FMLJavaModLoadingContext)."""
+    current = source
+    hits: List[RuleHit] = []
+    add_imports: Set[str] = set()
+
+    if "FMLJavaModLoadingContext" in current:
+        # Eliminar `IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();` y recibir `IEventBus modEventBus` en constructor
+        bus_var = "modEventBus"
+        ctx_line_re = re.compile(
+            r"^[ \t]*IEventBus\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*FMLJavaModLoadingContext\.get\(\)\.getModEventBus\(\)\s*;\s*\r?\n?",
+            flags=re.MULTILINE,
+        )
+        m_ctx = ctx_line_re.search(current)
+        if m_ctx:
+            bus_var = m_ctx.group(1)
+            current = ctx_line_re.sub("", current)
+
+        # Inyectar `IEventBus modEventBus` en el constructor de la clase @Mod
+        mod_cls_m = re.search(r"@Mod\s*\([^)]*\)[\s\S]{0,120}?\bpublic\s+class\s+([A-Za-z_][A-Za-z0-9_]*)", current)
+        if mod_cls_m:
+            cls_name = mod_cls_m.group(1)
+            ctor_re = re.compile(rf"(public\s+{re.escape(cls_name)}\s*\()\s*(?:FMLJavaModLoadingContext\s+[A-Za-z_][A-Za-z0-9_]*)?\s*(\)\s*\{{)")
+            new_cur, count = ctor_re.subn(rf"\1IEventBus {bus_var}\2", current, count=1)
+            if count > 0:
+                current = new_cur
+                add_imports.add("net.neoforged.bus.api.IEventBus")
+                hits.append(
+                    RuleHit(
+                        "f2nf-ctor-eventbus",
+                        "cross_loader",
+                        1,
+                        f"Constructor `{cls_name}` adaptado a inyección directa `IEventBus {bus_var}` de NeoForge",
+                    )
+                )
+
+    if add_imports:
+        current = _ensure_imports(current, add_imports, set())
+    current = _strip_unused_loader_imports(current, ("net.minecraftforge.",))
     return current, hits
 
 
@@ -284,16 +443,11 @@ def convert_fabric_file_to_neoforge(
     profile: TargetProfile,
     mod_id_fallback: str,
 ) -> Tuple[str, List[RuleHit]]:
-    """Convierte estructuras de Fabric a NeoForge en un archivo Java:
-    - `implements ModInitializer` -> `@Mod(MOD_ID)` + `onInitialize()` -> constructor `public Cls(IEventBus modEventBus)`
-    - `Registry.register(BuiltInRegistries.ITEM/BLOCK, ...)` en campos estáticos -> `DeferredRegister` + `ITEMS.register(modEventBus)`
-    - `FabricLoader.getInstance().isModLoaded(...)`, `getConfigDir()`, `getEnvironmentType()` -> `ModList`/`FMLPaths`/`FMLEnvironment`
-    """
+    """Convierte estructuras reales de Fabric a NeoForge (ModInitializer, ClientModInitializer, registros y utilidades)."""
     current = source
     hits: List[RuleHit] = []
     add_imports: Set[str] = set()
 
-    # 1. Utilidades FabricLoader -> NeoForge
     util_rewrites = [
         (
             re.compile(r"\bFabricLoader\.getInstance\s*\(\s*\)\.isModLoaded\s*\("),
@@ -320,11 +474,10 @@ def convert_fabric_file_to_neoforge(
             add_imports.add(imp_fqn)
             hits.append(RuleHit("cross-fabric-util-to-nf", "cross_loader", 1, msg))
 
-    # Detectar si la clase declara `MOD_ID`
     has_mod_id_const = bool(re.search(r"\bString\s+MOD_ID\s*=", current))
     mod_id_expr = "MOD_ID" if has_mod_id_const else f'"{mod_id_fallback}"'
 
-    # 2. Convertir campos `public static final Item/Block X = Registry.register(BuiltInRegistries.ITEM/BLOCK, ..., new ...);`
+    # Convertir campos `public static final Item/Block X = Registry.register(BuiltInRegistries.ITEM/BLOCK, ..., new ...);`
     created_drs: Set[str] = set()
     static_reg_re = re.compile(
         r"([ \t]*public\s+static\s+final\s+)([A-Za-z_][A-Za-z0-9_]*)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"
@@ -356,7 +509,7 @@ def convert_fabric_file_to_neoforge(
 
     current = static_reg_re.sub(_to_deferred, current)
 
-    # 3. Convertir `public class Cls implements ModInitializer` -> `@Mod(...) public class Cls` + `onInitialize()` -> constructor
+    # `implements ModInitializer` -> `@Mod(...)`
     mod_init_re = re.compile(
         r"^([ \t]*)(public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)\s+)implements\s+ModInitializer\s*\{",
         flags=re.MULTILINE,
@@ -376,7 +529,6 @@ def convert_fabric_file_to_neoforge(
         add_imports.add("net.neoforged.bus.api.IEventBus")
         hits.append(RuleHit("cross-initializer-to-mod", "cross_loader", 1, f"`implements ModInitializer` → `@Mod({mod_id_expr})`"))
 
-        # Convertir `@Override public void onInitialize() {` -> `public ClsName(IEventBus modEventBus) {`
         on_init_re = re.compile(
             r"([ \t]*)(?:@Override\s*\r?\n[ \t]*)?public\s+void\s+onInitialize\s*\(\s*\)\s*\{",
             flags=re.MULTILINE,
@@ -392,7 +544,30 @@ def convert_fabric_file_to_neoforge(
             return f"{ind}public {cls_name}(IEventBus modEventBus) {{{reg_calls}"
         current = on_init_re.sub(_repl_on_init, current, count=1)
 
+    # `implements ClientModInitializer` -> `@Mod(value = ..., dist = Dist.CLIENT)`
+    client_init_re = re.compile(
+        r"^([ \t]*)(public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)\s+)implements\s+ClientModInitializer\s*\{",
+        flags=re.MULTILINE,
+    )
+    m_cinit = client_init_re.search(current)
+    if m_cinit:
+        indent, cls_prefix, cls_name = m_cinit.group(1), m_cinit.group(2), m_cinit.group(3)
+        replacement_header = f"{indent}@Mod(value = \"{mod_id_fallback}\", dist = Dist.CLIENT)\n{indent}{cls_prefix}{{"
+        current = current[: m_cinit.start()] + replacement_header + current[m_cinit.end() :]
+        add_imports.add("net.neoforged.fml.common.Mod")
+        add_imports.add("net.neoforged.api.distmarker.Dist")
+        hits.append(RuleHit("cross-client-initializer-to-mod", "cross_loader", 1, f"`implements ClientModInitializer` → `@Mod(dist = Dist.CLIENT)`"))
+
+        on_cinit_re = re.compile(
+            r"([ \t]*)(?:@Override\s*\r?\n[ \t]*)?public\s+void\s+onInitializeClient\s*\(\s*\)\s*\{",
+            flags=re.MULTILINE,
+        )
+        current = on_cinit_re.sub(rf"\1public {cls_name}() {{", current, count=1)
+
     if add_imports:
         current = _ensure_imports(current, add_imports, set())
-    current = _strip_unused_loader_imports(current, ("net.fabricmc.api.ModInitializer", "net.fabricmc.loader.api.FabricLoader"))
+    current = _strip_unused_loader_imports(
+        current,
+        ("net.fabricmc.api.ModInitializer", "net.fabricmc.api.ClientModInitializer", "net.fabricmc.loader.api.FabricLoader"),
+    )
     return current, hits

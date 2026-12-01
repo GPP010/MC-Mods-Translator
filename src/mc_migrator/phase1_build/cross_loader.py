@@ -21,7 +21,7 @@ def _render_fabric_mod_json(project: ModProjectInfo, profile: TargetProfile) -> 
         entrypoints["client"] = [project.mod_client_class]
 
     mixins = [m.name for m in project.mixin_json_files]
-    payload = {
+    payload: dict = {
         "schemaVersion": 1,
         "id": mod_id,
         "version": "${version}",
@@ -39,6 +39,9 @@ def _render_fabric_mod_json(project: ModProjectInfo, profile: TargetProfile) -> 
             "fabric-api": profile.fabric_mod_json.fabric_api,
         },
     }
+    icon_rel = f"assets/{mod_id}/icon.png"
+    if (project.root / "src" / "main" / "resources" / icon_rel).exists():
+        payload["icon"] = icon_rel
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 

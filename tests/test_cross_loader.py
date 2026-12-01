@@ -143,8 +143,50 @@ class TestCrossLoaderConversions(unittest.TestCase):
             self.assertIn("import net.neoforged.neoforge.common.NeoForge;", java_out)
             self.assertIn("import net.neoforged.neoforge.registries.DeferredHolder;", java_out)
             self.assertIn("import net.minecraft.resources.Identifier;", java_out)
+            self.assertIn("public ForgeDemoMod(IEventBus modEventBus)", java_out)
+            self.assertNotIn("FMLJavaModLoadingContext", java_out)
             self.assertIn("NeoForge.EVENT_BUS.register(this);", java_out)
             self.assertIn("Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, \"ruby\");", java_out)
+
+    def test_neoforge_subscribe_events_and_sound_registry_to_fabric(self) -> None:
+        java_out = (REPO_ROOT / "tests/fixtures/sample-neoforge-mod/src/main/java/com/example/neodemo/NeoDemoMod.java").read_text(encoding="utf-8")
+        self.assertIn("@SubscribeEvent", java_out)
+
+        from mc_migrator.config import load_profile
+        from mc_migrator.phase2_ast.loader_converter import convert_forge_like_file_to_fabric
+
+        src = (
+            "package com.example;\n"
+            "import net.minecraft.core.registries.Registries;\n"
+            "import net.minecraft.sounds.SoundEvent;\n"
+            "import net.neoforged.bus.api.IEventBus;\n"
+            "import net.neoforged.bus.api.SubscribeEvent;\n"
+            "import net.neoforged.fml.common.Mod;\n"
+            "import net.neoforged.neoforge.common.NeoForge;\n"
+            "import net.neoforged.neoforge.event.server.ServerStartingEvent;\n"
+            "import net.neoforged.neoforge.registries.DeferredHolder;\n"
+            "import net.neoforged.neoforge.registries.DeferredRegister;\n"
+            "@Mod(\"demo\")\n"
+            "public class DemoMod {\n"
+            "    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, \"demo\");\n"
+            "    public static final DeferredHolder<SoundEvent, SoundEvent> PING = SOUNDS.register(\"ping\", () -> SoundEvent.createVariableRangeEvent(null));\n"
+            "    public DemoMod(IEventBus modEventBus) {\n"
+            "        SOUNDS.register(modEventBus);\n"
+            "        NeoForge.EVENT_BUS.register(this);\n"
+            "    }\n"
+            "    @SubscribeEvent\n"
+            "    public void onServerStart(ServerStartingEvent event) {\n"
+            "        var srv = event.getServer();\n"
+            "    }\n"
+            "}\n"
+        )
+        out, _ = convert_forge_like_file_to_fabric(src, load_profile(target_version="26.3"), "demo", {"PING"})
+        self.assertIn("Registry.register(BuiltInRegistries.SOUND_EVENT", out)
+        self.assertIn("ServerLifecycleEvents.SERVER_STARTING.register(server -> onServerStart(server));", out)
+        self.assertIn("private static void onServerStart(MinecraftServer server)", out)
+        self.assertIn("var srv = server;", out)
+        self.assertNotIn("@SubscribeEvent", out)
+        self.assertNotIn("NeoForge.EVENT_BUS.register", out)
 
 
 if __name__ == "__main__":

@@ -358,4 +358,16 @@ def detect_project(project_dir: Path) -> ModProjectInfo:
         info.detected_mappings = "mojang"
     else:
         info.detected_mappings = _detect_mappings(info.current_properties, build_text, info.java_files)
+        if not info.mod_client_class:
+            for jf in info.java_files:
+                try:
+                    t = jf.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                if "ClientModInitializer" in t:
+                    pkg_m = re.search(r"^\s*package\s+([A-Za-z0-9_.]+)\s*;", t, flags=re.MULTILINE)
+                    cls_m = re.search(r"\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\b[^{]*ClientModInitializer", t)
+                    if cls_m:
+                        info.mod_client_class = f"{pkg_m.group(1)}.{cls_m.group(1)}" if pkg_m else cls_m.group(1)
+                        break
     return info
