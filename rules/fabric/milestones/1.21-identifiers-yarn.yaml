@@ -1,0 +1,39 @@
+schema_version: "1.0"
+id: "fabric-1.21-identifiers-yarn"
+loader: "fabric"
+mappings_filter: "yarn"
+min_target: "1.21"
+max_target: "26.1"
+from_version: "1.20.2-1.20.6 (Yarn)"
+to_version: "1.21-1.21.11 (Yarn)"
+description: "Reemplaza constructores privados de Identifier en MC 1.21+ por Identifier.of(...) (Yarn)."
+
+rules:
+  - id: "yarn-121-id-ctor-2"
+    type: "rewrite_constructor"
+    description: "new Identifier(ns, path) -> Identifier.of(ns, path)"
+    match:
+      owner: "net.minecraft.util.Identifier"
+      arity: 2
+    action:
+      template: "Identifier.of($arg0, $arg1)"
+
+  - id: "yarn-121-id-ctor-1"
+    type: "rewrite_constructor"
+    description: "new Identifier(str) -> Identifier.of(str)"
+    match:
+      owner: "net.minecraft.util.Identifier"
+      arity: 1
+    action:
+      template: "Identifier.of($arg0)"
+
+  - id: "yarn-121-text-of-to-literal"
+    type: "rename_method"
+    description: "Text.of(str) -> Text.literal(str) en entornos 1.21+"
+    match:
+      owner: "net.minecraft.text.Text"
+      method: "of"
+      arity: 1
+      static_only: true
+    action:
+      new_method: "literal"

@@ -1,0 +1,45 @@
+# Perfil objetivo para Minecraft Java Edition 26.3 ("Wilderness Bound") — Fabric
+profile_id: "fabric-26.3"
+loader: "fabric"
+minecraft_version: "26.3"
+display_name: "Fabric — Minecraft Java Edition 26.3"
+
+# Requisitos de toolchain
+java_version: 25
+gradle_version: "9.6.0"
+gradle_distribution_url: "https://services.gradle.org/distributions/gradle-9.6.0-bin.zip"
+
+# Versiones Fabric para MC 26.3
+loom_version: "1.17"
+loom_plugin_id: "net.fabricmc.fabric-loom"
+loader_version: "0.19.5"
+fabric_api_version: "0.160.0+26.3"
+
+# Minecraft 26.1+ es nativamente desofuscado (nombres oficiales de Mojang, sin Yarn ni remapping)
+unobfuscated: true
+drop_yarn_mappings: true
+migrate_mod_configurations: true
+
+# Rangos de dependencias para fabric.mod.json
+fabric_mod_json:
+  minecraft: "~26.3"
+  fabricloader: ">=0.19.5"
+  fabric_api: ">=0.160.0+26.3"
+  java: ">=25"
+
+# Nivel de compatibilidad para *.mixins.json
+mixin_compatibility_level: "JAVA_25"
+
+# Pack formats orientativos para recursos/datos
+pack_formats:
+  data_pack: 94
+  resource_pack: 75
+
+# Conjuntos de reglas AST por defecto (orden de ejecución)
+rule_sets:
+  common:
+    - "rules/fabric/26.3/02-identifier-and-registry-26.3.yaml"
+    - "rules/fabric/26.3/03-events-and-components.yaml"
+    - "rules/fabric/26.3/99-manual-review-flags.yaml"
+  yarn_only:
+    - "rules/fabric/26.3/01-yarn-to-mojang-core.yaml"

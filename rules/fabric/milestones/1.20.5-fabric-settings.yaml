@@ -1,0 +1,65 @@
+schema_version: "1.0"
+id: "fabric-1.20.5-fabric-settings-migration"
+loader: "fabric"
+mappings_filter: "any"
+min_target: "1.20.5"
+from_version: "1.20.2-1.20.4"
+to_version: "1.20.5+"
+description: "Migra FabricItemSettings y FabricBlockSettings (eliminados en Fabric API 1.20.5+) a clases vanilla."
+
+rules:
+  # --- En 1.20.5 - 1.21.11 (Yarn) ---
+  - id: "f1205-fabric-item-settings-yarn"
+    type: "rewrite_constructor"
+    max_target: "26.1"
+    match: { owner: "net.fabricmc.fabric.api.item.v1.FabricItemSettings", arity: 0 }
+    action:
+      template: "new Item.Settings()"
+      add_imports: ["net.minecraft.item.Item"]
+      remove_imports: ["net.fabricmc.fabric.api.item.v1.FabricItemSettings"]
+
+  - id: "f1205-fabric-block-settings-create-yarn"
+    type: "rewrite_invocation"
+    max_target: "26.1"
+    match: { owner: "net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings", method: "create", arity: 0, static_only: true }
+    action:
+      template: "AbstractBlock.Settings.create()"
+      add_imports: ["net.minecraft.block.AbstractBlock"]
+      remove_imports: ["net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings"]
+
+  - id: "f1205-fabric-block-settings-copyof-yarn"
+    type: "rewrite_invocation"
+    max_target: "26.1"
+    match: { owner: "net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings", method: "copyOf", arity: 1, static_only: true }
+    action:
+      template: "AbstractBlock.Settings.copy($arg0)"
+      add_imports: ["net.minecraft.block.AbstractBlock"]
+      remove_imports: ["net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings"]
+
+  # --- En 26.1+ (Official) ---
+  - id: "f261-fabric-item-settings-official"
+    type: "rewrite_constructor"
+    min_target: "26.1"
+    match: { owner: "net.fabricmc.fabric.api.item.v1.FabricItemSettings", arity: 0 }
+    action:
+      template: "new Item.Properties()"
+      add_imports: ["net.minecraft.world.item.Item"]
+      remove_imports: ["net.fabricmc.fabric.api.item.v1.FabricItemSettings"]
+
+  - id: "f261-fabric-block-settings-create-official"
+    type: "rewrite_invocation"
+    min_target: "26.1"
+    match: { owner: "net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings", method: "create", arity: 0, static_only: true }
+    action:
+      template: "BlockBehaviour.Properties.of()"
+      add_imports: ["net.minecraft.world.level.block.state.BlockBehaviour"]
+      remove_imports: ["net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings"]
+
+  - id: "f261-fabric-block-settings-copyof-official"
+    type: "rewrite_invocation"
+    min_target: "26.1"
+    match: { owner: "net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings", method: "copyOf", arity: 1, static_only: true }
+    action:
+      template: "BlockBehaviour.Properties.ofFullCopy($arg0)"
+      add_imports: ["net.minecraft.world.level.block.state.BlockBehaviour"]
+      remove_imports: ["net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings"]

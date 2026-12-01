@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[49,)"
+license="MIT"
+
+[[mods]]
+modId="forgedemo"
+version="1.0.0"
+displayName="Forge Ruby Demo"
+authors="GPP010"
+description='''
+Mod Forge de ejemplo para pruebas de conversion a Fabric y NeoForge.
+'''
+
+[[dependencies.forgedemo]]
+modId="forge"
+mandatory=true
+versionRange="[49,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.forgedemo]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.4,1.21)"
+ordering="NONE"
+side="BOTH"

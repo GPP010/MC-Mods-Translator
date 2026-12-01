@@ -1,0 +1,46 @@
+schema_version: "1.0"
+id: "fabric-common-mixins-and-milestones"
+loader: "fabric"
+mappings_filter: "any"
+min_target: "1.20.2"
+from_version: "1.20.2+"
+to_version: "1.20.2+"
+description: "Chequeos de revisión manual transversales (Mixins sensibles y avisos de RegistryKey en 1.21.2+)."
+
+rules:
+  - id: "flag-render-mixins"
+    type: "flag_manual_review"
+    severity: "warning"
+    description: "Mixins dirigidos al pipeline de renderizado requieren revisión manual"
+    match:
+      annotation: "org.spongepowered.asm.mixin.Mixin"
+      target_regex: ".*(Renderer|Shader|RenderLayer|RenderType|GameRenderer|LevelRenderer|WorldRenderer|GuiGraphics|DrawContext).*"
+    action:
+      category: "mixin-rendering"
+      reason: "Este @Mixin apunta a una clase del pipeline gráfico/UI que suele cambiar firmas entre versiones."
+      suggestion: "Verificar los targets/descriptors de @Inject/@Redirect y si conviene reemplazarlo por un evento de Fabric API."
+
+  - id: "flag-redirect-mixins"
+    type: "flag_manual_review"
+    severity: "warning"
+    description: "Los @Redirect de Mixin son frágiles ante cambios entre versiones"
+    match:
+      annotation: "org.spongepowered.asm.mixin.injection.Redirect"
+    action:
+      category: "mixin-fragile"
+      reason: "@Redirect es muy sensible a cambios en firmas y bytecode entre versiones de Minecraft."
+      suggestion: "Revisar target/method en la versión destino y considerar MixinExtras (@WrapOperation)."
+
+  - id: "flag-1212-block-settings-registry-key"
+    type: "flag_manual_review"
+    severity: "info"
+    min_target: "1.21.2"
+    max_target: "26.1"
+    description: "En MC 1.21.2+ los bloques e ítems requieren .registryKey(...) en sus Settings antes de instanciarse"
+    match:
+      owner: "net.minecraft.block.AbstractBlock.Settings"
+      method: "create"
+    action:
+      category: "registry-key-1.21.2"
+      reason: "Desde MC 1.21.2, Block/Item requieren configurar `.registryKey(RegistryKey.of(...))` en Settings antes de construirlos."
+      suggestion: "Añade `.registryKey(RegistryKey.of(RegistryKeys.BLOCK, id))` a `AbstractBlock.Settings.create()`."

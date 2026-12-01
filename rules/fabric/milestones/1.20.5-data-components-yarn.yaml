@@ -1,0 +1,80 @@
+schema_version: "1.0"
+id: "fabric-1.20.5-data-components-yarn"
+loader: "fabric"
+mappings_filter: "yarn"
+min_target: "1.20.5"
+max_target: "26.1"
+from_version: "1.20.2-1.20.4 (Yarn)"
+to_version: "1.20.5-1.21.11 (Yarn)"
+description: "Migra métodos legacy de NBT/nombre en ItemStack hacia DataComponentTypes (Yarn, MC 1.20.5+)."
+
+rules:
+  - id: "yarn-1205-itemstack-get-custom-name"
+    type: "rewrite_invocation"
+    description: "ItemStack#getCustomName() -> ItemStack#get(DataComponentTypes.CUSTOM_NAME)"
+    match:
+      owner: "net.minecraft.item.ItemStack"
+      method: "getCustomName"
+      arity: 0
+    action:
+      template: "$receiver.get(DataComponentTypes.CUSTOM_NAME)"
+      add_imports:
+        - "net.minecraft.component.DataComponentTypes"
+
+  - id: "yarn-1205-itemstack-has-custom-name"
+    type: "rewrite_invocation"
+    description: "ItemStack#hasCustomName() -> ItemStack#contains(DataComponentTypes.CUSTOM_NAME)"
+    match:
+      owner: "net.minecraft.item.ItemStack"
+      method: "hasCustomName"
+      arity: 0
+    action:
+      template: "$receiver.contains(DataComponentTypes.CUSTOM_NAME)"
+      add_imports:
+        - "net.minecraft.component.DataComponentTypes"
+
+  - id: "yarn-1205-itemstack-set-custom-name"
+    type: "rewrite_invocation"
+    description: "ItemStack#setCustomName(name) -> ItemStack#set(DataComponentTypes.CUSTOM_NAME, name)"
+    match:
+      owner: "net.minecraft.item.ItemStack"
+      method: "setCustomName"
+      arity: 1
+    action:
+      template: "$receiver.set(DataComponentTypes.CUSTOM_NAME, $arg0)"
+      add_imports:
+        - "net.minecraft.component.DataComponentTypes"
+
+  - id: "yarn-1205-itemstack-remove-custom-name"
+    type: "rewrite_invocation"
+    description: "ItemStack#removeCustomName() -> ItemStack#remove(DataComponentTypes.CUSTOM_NAME)"
+    match:
+      owner: "net.minecraft.item.ItemStack"
+      method: "removeCustomName"
+      arity: 0
+    action:
+      template: "$receiver.remove(DataComponentTypes.CUSTOM_NAME)"
+      add_imports:
+        - "net.minecraft.component.DataComponentTypes"
+
+  - id: "flag-yarn-1205-get-nbt"
+    type: "flag_manual_review"
+    severity: "warning"
+    match:
+      owner: "net.minecraft.item.ItemStack"
+      method: "getNbt"
+    action:
+      category: "data-components"
+      reason: "ItemStack#getNbt() fue eliminado en MC 1.20.5 al introducir Data Components."
+      suggestion: "Usar stack.get(DataComponentTypes.CUSTOM_DATA) o registrar un ComponentType propio."
+
+  - id: "flag-yarn-1205-get-or-create-nbt"
+    type: "flag_manual_review"
+    severity: "warning"
+    match:
+      owner: "net.minecraft.item.ItemStack"
+      method: "getOrCreateNbt"
+    action:
+      category: "data-components"
+      reason: "ItemStack#getOrCreateNbt() fue eliminado en MC 1.20.5."
+      suggestion: "Usar NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, nbt -> ...) o un ComponentType propio."

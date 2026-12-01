@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC-Mods-Translator</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-subtle: #f4f4f5;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --primary-bg: #18181b;
+      --primary-text: #ffffff;
+      --primary-hover: #27272a;
+      --danger-text: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --diff-add-bg: #f0fdf4;
+      --diff-add-text: #166534;
+      --diff-del-bg: #fef2f2;
+      --diff-del-text: #991b1b;
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0d0f;
+        --surface: #131518;
+        --surface-subtle: #1a1d22;
+        --border: #252930;
+        --border-strong: #323741;
+        --text: #eceef2;
+        --text-secondary: #a1a8b5;
+        --text-muted: #717885;
+        --primary-bg: #eceef2;
+        --primary-text: #0c0d0f;
+        --primary-hover: #d4d7de;
+        --danger-text: #f87171;
+        --danger-bg: rgba(185, 28, 28, 0.12);
+        --danger-border: rgba(248, 113, 113, 0.3);
+        --diff-add-bg: rgba(34, 197, 94, 0.10);
+        --diff-add-text: #a7f3d0;
+        --diff-del-bg: rgba(239, 68, 68, 0.10);
+        --diff-del-text: #fecaca;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barra superior sobria */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Layout principal */
+    .container {
+      max-width: 1140px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .field-header label {
+      margin-bottom: 0;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .link-btn:hover {
+      color: var(--text);
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--text-secondary);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border-color: var(--primary-bg);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .caption {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .mod-summary {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .mod-summary strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Opciones avanzadas plegables */
+    details.advanced {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 14px;
+    }
+
+    details.advanced summary {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.advanced summary::-webkit-details-marker { display: none; }
+
+    details.advanced summary::after {
+      content: "+";
+      font-family: var(--mono);
+      color: var(--text-muted);
+    }
+
+    details.advanced[open] summary::after {
+      content: "−";
+    }
+
+    .advanced-body {
+      padding-top: 12px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--text);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    /* Panel de resultados */
+    .notice {
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .notice.error {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .empty-state {
+      padding: 64px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    /* Barra de métricas limpia */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 680px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .metric {
+      padding: 12px 16px;
+      border-right: 1px solid var(--border);
+    }
+
+    .metric:last-child {
+      border-right: none;
+    }
+
+    .metric .k {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .metric .v {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+    }
+
+    /* Pestañas minimalistas */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+    }
+
+    .tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 2px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab:hover {
+      color: var(--text);
+    }
+
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    /* Listas de revisión y cobertura */
+    .list-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      background: var(--bg);
+      font-size: 13px;
+    }
+
+    .list-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .list-item-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      background: var(--surface);
+    }
+
+    .tag.critical {
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    /* Visor de diffs sobrio */
+    details.diff-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    details.diff-item summary {
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+    }
+
+    .diff-notes {
+      margin: 8px 12px;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    pre.diff-code {
+      margin: 0;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      border-top: 1px solid var(--border);
+    }
+
+    .diff-line { display: block; padding: 0 4px; }
+    .diff-add { background: var(--diff-add-bg); color: var(--diff-add-text); }
+    .diff-del { background: var(--diff-del-bg); color: var(--diff-del-text); }
+    .diff-hunk { color: var(--text-muted); }
+
+    pre.md-preview {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    /* Modal explorador de carpetas */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      place-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: 100%;
+      max-width: 580px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .bookmarks {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .dir-list {
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      margin: 10px 0;
+    }
+
+    .dir-entry {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .dir-entry:hover { background: var(--surface-subtle); }
+    .dir-entry:last-child { border-bottom: none; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>MC-Mods-Translator</h1>
+      <span>Fabric · Forge · NeoForge · 1.20.2 → 26.3</span>
+    </div>
+    <div class="header-meta">
+      <span id="env-status">Cargando entorno...</span>
+      <button id="btn-shutdown" class="btn btn-sm" type="button">Salir</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Panel izquierdo: configuración esencial -->
+    <aside class="panel">
+      <div class="field">
+        <div class="field-header">
+          <label for="mod-path">Carpeta del mod</label>
+          <button id="btn-use-sample" class="link-btn" type="button">Usar ejemplo</button>
+        </div>
+        <div class="input-group">
+          <input id="mod-path" type="text" placeholder="/ruta/a/tu/mod" />
+          <button id="btn-browse" class="btn" type="button">Explorar</button>
+        </div>
+        <div id="mod-detected-box" class="mod-summary hidden">
+          <strong id="det-title">-</strong>
+          <span id="det-meta">-</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="target-loader-select">Loader destino</label>
+        <select id="target-loader-select">
+          <option value="auto">Mantener / actualizar (auto)</option>
+          <option value="fabric">Fabric</option>
+          <option value="neoforge">NeoForge</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="target-select">Versión objetivo</label>
+        <select id="target-select"></select>
+        <div id="custom-version-wrap" class="hidden" style="margin-top: 8px;">
+          <input id="custom-version-input" type="text" placeholder="Ej. 1.21.7 o 26.4" />
+        </div>
+        <div id="target-caption" class="caption">-</div>
+      </div>
+
+      <details class="advanced">
+        <summary>Opciones avanzadas</summary>
+        <div class="advanced-body">
+          <div class="field">
+            <label for="mode-select">Aislamiento</label>
+            <select id="mode-select">
+              <option value="copy">Copia nueva segura</option>
+              <option value="git-branch">Nueva rama Git</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="mappings-select">Mappings de origen</label>
+            <select id="mappings-select">
+              <option value="auto">Detectar automáticamente</option>
+              <option value="yarn">Yarn</option>
+              <option value="mojang">Mojang oficiales</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="mappings-file-input">Archivo de mappings (.tiny / .jar)</label>
+            <input id="mappings-file-input" type="text" placeholder="Opcional" />
+          </div>
+
+          <label class="checkbox-row">
+            <input id="chk-build" type="checkbox" />
+            <span>Compilar con <code>./gradlew build</code> al terminar</span>
+          </label>
+
+          <div id="java-home-wrap" class="hidden" style="margin-top: 8px;">
+            <input id="java-home-input" type="text" placeholder="JAVA_HOME opcional" />
+          </div>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button id="btn-dry-run" class="btn" type="button">Simular</button>
+        <button id="btn-migrate" class="btn btn-primary" type="button">Migrar</button>
+      </div>
+    </aside>
+
+    <!-- Panel derecho: resultados -->
+    <section>
+      <div id="global-alert" class="notice hidden"></div>
+
+      <div id="results-empty" class="panel empty-state">
+        <h2>Listo para migrar</h2>
+        <p>Selecciona la carpeta del mod, elige la versión destino y pulsa <strong>Simular</strong> o <strong>Migrar</strong>.</p>
+      </div>
+
+      <div id="results-area" class="hidden">
+        <div class="metrics">
+          <div class="metric">
+            <div class="k">Archivos modificados</div>
+            <div id="stat-files" class="v">0</div>
+          </div>
+          <div class="metric">
+            <div class="k">Cambios AST</div>
+            <div id="stat-hits" class="v">0</div>
+          </div>
+          <div class="metric">
+            <div class="k">Cobertura MC</div>
+            <div id="stat-cov" class="v">100%</div>
+          </div>
+          <div class="metric">
+            <div class="k">Revisión manual</div>
+            <div id="stat-rev" class="v">0</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="tabs-bar">
+            <div class="tabs">
+              <button class="tab active" data-tab="reviews">Revisión manual</button>
+              <button class="tab" data-tab="diffs">Cambios</button>
+              <button class="tab" data-tab="coverage">Cobertura</button>
+              <button class="tab" data-tab="build">Compilación</button>
+              <button class="tab" data-tab="markdown">Reporte</button>
+            </div>
+            <button id="btn-copy-md" class="btn btn-sm hidden" type="button">Copiar Markdown</button>
+          </div>
+
+          <div id="tab-reviews"></div>
+          <div id="tab-diffs" class="hidden"></div>
+          <div id="tab-coverage" class="hidden"></div>
+          <div id="tab-build" class="hidden"></div>
+          <div id="tab-markdown" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Explorador local de carpetas -->
+  <div id="browse-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <strong style="font-size: 14px;">Seleccionar carpeta</strong>
+        <button id="btn-close-modal" class="btn btn-sm" type="button">Cerrar</button>
+      </div>
+      <div class="input-group">
+        <button id="btn-dir-up" class="btn btn-sm" type="button">Subir</button>
+        <input id="browse-current-path" type="text" readonly />
+      </div>
+      <div id="browse-bookmarks" class="bookmarks"></div>
+      <div id="dir-list" class="dir-list"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="btn-select-current-dir" class="btn btn-primary" type="button">Seleccionar esta carpeta</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      versions: [],
+      samplePath: "",
+      browsePath: "",
+      browseParent: "",
+      lastMigration: null,
+    };
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showNotice(msg, isError = false) {
+      const el = document.getElementById("global-alert");
+      el.className = isError ? "notice error" : "notice";
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function hideNotice() {
+      document.getElementById("global-alert").classList.add("hidden");
+    }
+
+    function getSelectedTargetVersion() {
+      const sel = document.getElementById("target-select").value;
+      if (sel === "__custom__") {
+        return document.getElementById("custom-version-input").value.trim();
+      }
+      return sel;
+    }
+
+    function updateTargetCaption(resolvedTarget = null) {
+      const caption = document.getElementById("target-caption");
+      const ver = getSelectedTargetVersion();
+      const t = resolvedTarget || state.versions.find(v => v.minecraft_version === ver);
+      if (t) {
+        const mapTxt = t.unobfuscated ? "Oficiales (sin Yarn)" : (t.yarn_mappings || "Yarn");
+        caption.textContent = `Java ${t.java_version} · Gradle ${t.gradle_version} · Loom ${t.loom_version} · ${mapTxt}`;
+      } else if (ver) {
+        caption.textContent = `Versión personalizada ${ver} (toolchain calculada automáticamente)`;
+      } else {
+        caption.textContent = "Introduce una versión >= 1.20.2";
+      }
+    }
+
+    async function loadInitialState() {
+      const data = await api("/api/versions");
+      state.versions = data.versions;
+      state.samplePath = data.sample_mod_path || "";
+
+      const env = data.environment;
+      const parts = [];
+      if (data.os_label) parts.push(data.os_label);
+      parts.push(`Python ${env.python_version}`);
+      parts.push(env.java_available ? `Java ${env.java_major || "?"}` : "Sin Java");
+      document.getElementById("env-status").textContent = parts.join(" · ");
+
+      const select = document.getElementById("target-select");
+      select.innerHTML = "";
+      [...state.versions].reverse().forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.minecraft_version;
+        opt.textContent = `${v.minecraft_version} — ${v.label}`;
+        if (v.minecraft_version === data.default_version) opt.selected = true;
+        select.appendChild(opt);
+      });
+      const customOpt = document.createElement("option");
+      customOpt.value = "__custom__";
+      customOpt.textContent = "Otra versión (>= 1.20.2)...";
+      select.appendChild(customOpt);
+
+      updateTargetCaption();
+    }
+
+    async function inspectCurrentMod() {
+      const modPath = document.getElementById("mod-path").value.trim();
+      if (!modPath) return;
+      const targetVer = getSelectedTargetVersion() || "26.3";
+      try {
+        const data = await api("/api/inspect", "POST", {
+          mod_dir: modPath,
+          target_version: targetVer,
+          target_loader: document.getElementById("target-loader-select").value,
+        });
+        document.getElementById("mod-detected-box").classList.remove("hidden");
+        document.getElementById("det-title").textContent = `${data.mod_name || "Mod"} (${data.mod_id || "sin id"})`;
+        document.getElementById("det-meta").textContent =
+          `${data.loader} · ${data.detected_mappings} · MC ${data.current_mc || "?"} · ${data.java_count} Java, ${data.mixin_count} Mixins`;
+        updateTargetCaption(data.target);
+        hideNotice();
+      } catch (err) {
+        document.getElementById("mod-detected-box").classList.add("hidden");
+        showNotice(err.message, true);
+      }
+    }
+
+    function formatDiffHtml(diffText) {
+      return diffText.split("\n").map(line => {
+        const esc = escapeHtml(line);
+        if (line.startsWith("+") && !line.startsWith("+++")) return `<span class="diff-line diff-add">${esc}</span>`;
+        if (line.startsWith("-") && !line.startsWith("---")) return `<span class="diff-line diff-del">${esc}</span>`;
+        if (line.startsWith("@@")) return `<span class="diff-line diff-hunk">${esc}</span>`;
+        return `<span class="diff-line">${esc}</span>`;
+      }).join("");
+    }
+
+    function renderMigrationResults(res) {
+      state.lastMigration = res;
+      document.getElementById("results-empty").classList.add("hidden");
+      document.getElementById("results-area").classList.remove("hidden");
+      document.getElementById("btn-copy-md").classList.remove("hidden");
+
+      if (res.dry_run) {
+        showNotice(`Simulación hacia MC ${res.target_mc} completada. No se modificó ningún archivo.`);
+      } else {
+        const suffix = res.report_path ? ` · Reporte: ${res.report_path}` : "";
+        showNotice(`Migración hacia MC ${res.target_mc} guardada en ${res.working_dir}${suffix}`);
+      }
+
+      const allChanges = [
+        ...res.phase1_changes,
+        ...res.phase2_changes,
+        ...(res.phase3_autofix_changes || []),
+        ...res.resource_changes,
+      ];
+
+      document.getElementById("stat-files").textContent = allChanges.length;
+      document.getElementById("stat-hits").textContent = res.total_ast_hits;
+      document.getElementById("stat-cov").textContent = `${res.coverage_percent.toFixed(0)}%`;
+      document.getElementById("stat-rev").textContent = res.manual_reviews.length;
+
+      // Tab Revisión manual
+      const revEl = document.getElementById("tab-reviews");
+      if (!res.manual_reviews.length) {
+        revEl.innerHTML = `<p class="muted">No se detectaron puntos pendientes de revisión manual.</p>`;
+      } else {
+        const sevLabel = { error: "Crítico", warning: "Aviso", info: "Info" };
+        revEl.innerHTML = res.manual_reviews.map(item => `
+          <div class="list-item">
+            <div class="list-item-head">
+              <span class="tag ${item.severity === "error" ? "critical" : ""}">${escapeHtml(sevLabel[item.severity] || item.severity)}</span>
+              <strong class="mono">${escapeHtml(item.rel_path)}${item.line ? ":" + item.line : ""}</strong>
+              <span class="muted">${escapeHtml(item.category)}</span>
+            </div>
+            <div style="margin-top: 6px;">${escapeHtml(item.reason)}</div>
+            ${item.suggestion ? `<div class="muted" style="margin-top: 4px;">Sugerencia: ${escapeHtml(item.suggestion)}</div>` : ""}
+            ${item.snippet ? `<div class="mono muted" style="margin-top: 4px;">${escapeHtml(item.snippet)}</div>` : ""}
+          </div>
+        `).join("");
+      }
+
+      // Tab Cambios
+      const diffsEl = document.getElementById("tab-diffs");
+      if (!allChanges.length) {
+        diffsEl.innerHTML = `<p class="muted">No hubo archivos modificados.</p>`;
+      } else {
+        diffsEl.innerHTML = allChanges.map(ch => `
+          <details class="diff-item" ${ch.phase === "phase1" ? "open" : ""}>
+            <summary>
+              <span class="mono">${escapeHtml(ch.rel_path)}</span>
+              <span class="muted">${escapeHtml(ch.phase)} · ${ch.summary.length} cambio(s)</span>
+            </summary>
+            <ul class="diff-notes">
+              ${ch.summary.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+            </ul>
+            ${ch.diff ? `<pre class="diff-code">${formatDiffHtml(ch.diff)}</pre>` : ""}
+          </details>
+        `).join("");
+      }
+
+      // Tab Cobertura
+      const covEl = document.getElementById("tab-coverage");
+      const unmappedEntries = Object.entries(res.unmapped_imports || {});
+      covEl.innerHTML = `
+        <p style="margin-top: 0;">
+          <strong>${res.coverage_percent.toFixed(1)}%</strong> de cobertura sobre
+          <strong>${res.total_mc_imports}</strong> imports <span class="mono">net.minecraft.*</span>
+          (${unmappedEntries.length} sin regla directa).
+        </p>
+        ${unmappedEntries.length === 0
+          ? `<p class="muted">Todos los imports de Minecraft fueron traducidos o ya eran compatibles.</p>`
+          : unmappedEntries.map(([fqn, files]) => `
+              <div class="list-item">
+                <strong class="mono">${escapeHtml(fqn)}</strong>
+                <div class="muted" style="margin-top: 4px;">${files.map(f => `<span class="mono">${escapeHtml(f)}</span>`).join(", ")}</div>
+              </div>
+            `).join("")}
+      `;
+
+      // Tab Compilación
+      const buildEl = document.getElementById("tab-build");
+      const b = res.build_check;
+      if (!b.attempted) {
+        buildEl.innerHTML = `<p class="muted">${escapeHtml(b.skipped_reason || "No ejecutada. Actívala en Opciones avanzadas si quieres compilar al terminar.")}</p>`;
+      } else if (b.succeeded) {
+        buildEl.innerHTML = `<p>Compilación completada correctamente en ${b.duration_seconds.toFixed(1)}s.</p>`;
+      } else {
+        const errsHtml = b.errors.map(e => `
+          <div class="list-item">
+            <div class="list-item-head">
+              <span class="tag critical">${escapeHtml(e.category)}</span>
+              <strong class="mono">${escapeHtml(e.rel_path || e.category)}${e.line ? ":" + e.line : ""}</strong>
+            </div>
+            <div style="margin-top: 6px;">${escapeHtml(e.message)}</div>
+            ${e.hint ? `<div class="muted" style="margin-top: 4px;">${escapeHtml(e.hint)}</div>` : ""}
+          </div>
+        `).join("");
+        buildEl.innerHTML = `
+          <p style="margin-top: 0; color: var(--danger-text);">La compilación falló con ${b.errors.length} error(es) en ${b.duration_seconds.toFixed(1)}s.</p>
+          ${errsHtml || `<pre class="md-preview">${escapeHtml(b.raw_log_excerpt)}</pre>`}
+        `;
+      }
+
+      // Tab Reporte
+      document.getElementById("tab-markdown").innerHTML = `<pre class="md-preview">${escapeHtml(res.report_markdown)}</pre>`;
+    }
+
+    async function runMigration(dryRun) {
+      const modPath = document.getElementById("mod-path").value.trim();
+      const targetVer = getSelectedTargetVersion();
+      if (!modPath) {
+        showNotice("Selecciona primero la carpeta del mod.", true);
+        return;
+      }
+      if (!targetVer) {
+        showNotice("Selecciona una versión objetivo válida (>= 1.20.2).", true);
+        return;
+      }
+
+      const btnDry = document.getElementById("btn-dry-run");
+      const btnMig = document.getElementById("btn-migrate");
+      btnDry.disabled = true;
+      btnMig.disabled = true;
+      showNotice(dryRun ? "Simulando migración..." : "Aplicando migración...");
+
+      try {
+        const res = await api("/api/migrate", "POST", {
+          mod_dir: modPath,
+          target_version: targetVer,
+          target_loader: document.getElementById("target-loader-select").value,
+          mode: document.getElementById("mode-select").value,
+          mappings: document.getElementById("mappings-select").value,
+          mappings_file: document.getElementById("mappings-file-input").value.trim() || null,
+          dry_run: dryRun,
+          run_build: !dryRun && document.getElementById("chk-build").checked,
+          java_home: document.getElementById("java-home-input").value.trim() || null,
+        });
+        renderMigrationResults(res);
+      } catch (err) {
+        showNotice(err.message, true);
+      } finally {
+        btnDry.disabled = false;
+        btnMig.disabled = false;
+      }
+    }
+
+    async function loadDirectory(path = null) {
+      const data = await api("/api/fs/list", "POST", { path });
+      state.browsePath = data.current_path;
+      state.browseParent = data.parent_path;
+      document.getElementById("browse-current-path").value = data.current_path;
+
+      const bmEl = document.getElementById("browse-bookmarks");
+      bmEl.innerHTML = "";
+      (data.bookmarks || []).forEach(bm => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-sm";
+        b.textContent = bm.label;
+        b.onclick = () => loadDirectory(bm.path);
+        bmEl.appendChild(b);
+      });
+
+      const listEl = document.getElementById("dir-list");
+      if (!data.entries.length) {
+        listEl.innerHTML = `<div style="padding: 14px;" class="muted">No hay subcarpetas aquí.</div>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      data.entries.forEach(entry => {
+        const row = document.createElement("div");
+        row.className = "dir-entry";
+        row.innerHTML = `
+          <span>${escapeHtml(entry.name)}</span>
+          ${entry.mod_loader ? `<span class="tag">${escapeHtml(entry.mod_loader)}</span>` : `<span class="muted">Carpeta</span>`}
+        `;
+        row.onclick = () => loadDirectory(entry.path);
+        listEl.appendChild(row);
+      });
+    }
+
+    // Eventos
+    document.getElementById("target-loader-select").addEventListener("change", () => {
+      updateTargetCaption();
+      inspectCurrentMod();
+    });
+
+    document.getElementById("target-select").addEventListener("change", (e) => {
+      const isCustom = e.target.value === "__custom__";
+      document.getElementById("custom-version-wrap").classList.toggle("hidden", !isCustom);
+      updateTargetCaption();
+    });
+
+    document.getElementById("custom-version-input").addEventListener("input", () => updateTargetCaption());
+
+    document.getElementById("chk-build").addEventListener("change", (e) => {
+      document.getElementById("java-home-wrap").classList.toggle("hidden", !e.target.checked);
+    });
+
+    document.getElementById("mod-path").addEventListener("change", inspectCurrentMod);
+
+    document.getElementById("btn-use-sample").addEventListener("click", () => {
+      if (state.samplePath) {
+        document.getElementById("mod-path").value = state.samplePath;
+        inspectCurrentMod();
+      }
+    });
+
+    document.getElementById("btn-dry-run").addEventListener("click", () => runMigration(true));
+    document.getElementById("btn-migrate").addEventListener("click", () => runMigration(false));
+
+    document.getElementById("btn-browse").addEventListener("click", async () => {
+      document.getElementById("browse-modal").classList.add("open");
+      const current = document.getElementById("mod-path").value.trim() || null;
+      await loadDirectory(current);
+    });
+
+    document.getElementById("btn-close-modal").addEventListener("click", () => {
+      document.getElementById("browse-modal").classList.remove("open");
+    });
+
+    document.getElementById("btn-dir-up").addEventListener("click", () => {
+      if (state.browseParent) loadDirectory(state.browseParent);
+    });
+
+    document.getElementById("btn-select-current-dir").addEventListener("click", () => {
+      document.getElementById("mod-path").value = state.browsePath;
+      document.getElementById("browse-modal").classList.remove("open");
+      inspectCurrentMod();
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["reviews", "diffs", "coverage", "build", "markdown"].forEach(name => {
+          document.getElementById(`tab-${name}`).classList.toggle("hidden", name !== target);
+        });
+      });
+    });
+
+    document.getElementById("btn-copy-md").addEventListener("click", async () => {
+      if (!state.lastMigration || !state.lastMigration.report_markdown) return;
+      try {
+        await navigator.clipboard.writeText(state.lastMigration.report_markdown);
+        const btn = document.getElementById("btn-copy-md");
+        btn.textContent = "Copiado";
+        setTimeout(() => { btn.textContent = "Copiar Markdown"; }, 1500);
+      } catch (_) {}
+    });
+
+    document.getElementById("btn-shutdown").addEventListener("click", async () => {
+      try {
+        await api("/api/shutdown", "POST", {});
+        showNotice("Servidor local detenido. Ya puedes cerrar esta pestaña.");
+      } catch (_) {}
+    });
+
+    loadInitialState().catch(err => showNotice(err.message, true));
+  </script>
+</body>
+</html>

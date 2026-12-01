@@ -1,0 +1,360 @@
+schema_version: "1.0"
+id: "fabric-26.3-yarn-extended-classes"
+loader: "fabric"
+mappings_filter: "yarn"
+min_target: "26.1"
+from_version: "1.20.2-1.21.11 (Yarn)"
+to_version: "26.1+ (Official)"
+description: "Cobertura ampliada de clases Yarn -> Mojang (propiedades de bloque, herramientas, mobs, mundo, networking, NBT, cliente/UI)."
+
+rules:
+  # --- Propiedades de bloques y tipos avanzados ---
+  - id: "yarn-ext-boolean-property"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.state.property.BooleanProperty" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.properties.BooleanProperty" }
+
+  - id: "yarn-ext-int-property"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.state.property.IntProperty" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.properties.IntegerProperty" }
+
+  - id: "yarn-ext-direction-property"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.state.property.DirectionProperty" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.properties.EnumProperty" }
+
+  - id: "yarn-ext-enum-property"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.state.property.EnumProperty" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.properties.EnumProperty" }
+
+  - id: "yarn-ext-properties"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.state.property.Properties" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.properties.BlockStateProperties" }
+
+  - id: "yarn-ext-horizontal-facing-block"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.HorizontalFacingBlock" }
+    action: { new_fqn: "net.minecraft.world.level.block.HorizontalDirectionalBlock" }
+
+  - id: "yarn-ext-block-with-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.BlockWithEntity" }
+    action: { new_fqn: "net.minecraft.world.level.block.BaseEntityBlock" }
+
+  - id: "yarn-ext-block-render-type"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.BlockRenderType" }
+    action: { new_fqn: "net.minecraft.world.level.block.RenderShape" }
+
+  - id: "yarn-ext-map-color"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.MapColor" }
+    action: { new_fqn: "net.minecraft.world.level.material.MapColor" }
+
+  - id: "yarn-ext-piston-behavior"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.piston.PistonBehavior" }
+    action: { new_fqn: "net.minecraft.world.level.material.PushReaction" }
+
+  - id: "yarn-ext-item-scatterer"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.ItemScatterer" }
+    action: { new_fqn: "net.minecraft.world.Containers" }
+
+  # --- Herramientas, armaduras, comida y uso de ítems ---
+  - id: "yarn-ext-sword-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.SwordItem" }
+    action: { new_fqn: "net.minecraft.world.item.SwordItem" }
+
+  - id: "yarn-ext-pickaxe-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.PickaxeItem" }
+    action: { new_fqn: "net.minecraft.world.item.PickaxeItem" }
+
+  - id: "yarn-ext-axe-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.AxeItem" }
+    action: { new_fqn: "net.minecraft.world.item.AxeItem" }
+
+  - id: "yarn-ext-shovel-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ShovelItem" }
+    action: { new_fqn: "net.minecraft.world.item.ShovelItem" }
+
+  - id: "yarn-ext-hoe-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.HoeItem" }
+    action: { new_fqn: "net.minecraft.world.item.HoeItem" }
+
+  - id: "yarn-ext-tool-material"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ToolMaterial" }
+    action: { new_fqn: "net.minecraft.world.item.ToolMaterial" }
+
+  - id: "yarn-ext-armor-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ArmorItem" }
+    action: { new_fqn: "net.minecraft.world.item.ArmorItem" }
+
+  - id: "yarn-ext-food-component"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.component.type.FoodComponent" }
+    action: { new_fqn: "net.minecraft.world.food.FoodProperties" }
+
+  - id: "yarn-ext-use-action"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.consume.UseAction" }
+    action: { new_fqn: "net.minecraft.world.item.ItemUseAnimation" }
+
+  # --- Entidades, mobs, atributos y daño ---
+  - id: "yarn-ext-mob-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.mob.MobEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.Mob" }
+
+  - id: "yarn-ext-path-aware-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.mob.PathAwareEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.PathfinderMob" }
+
+  - id: "yarn-ext-hostile-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.mob.HostileEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.monster.Monster" }
+
+  - id: "yarn-ext-passive-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.passive.PassiveEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.AgeableMob" }
+
+  - id: "yarn-ext-animal-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.passive.AnimalEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.animal.Animal" }
+
+  - id: "yarn-ext-item-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.ItemEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.item.ItemEntity" }
+
+  - id: "yarn-ext-projectile-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.projectile.ProjectileEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.projectile.Projectile" }
+
+  - id: "yarn-ext-entity-attribute"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.attribute.EntityAttribute" }
+    action: { new_fqn: "net.minecraft.world.entity.ai.attributes.Attribute" }
+
+  - id: "yarn-ext-entity-attributes"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.attribute.EntityAttributes" }
+    action: { new_fqn: "net.minecraft.world.entity.ai.attributes.Attributes" }
+
+  - id: "yarn-ext-default-attribute-container"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.attribute.DefaultAttributeContainer" }
+    action: { new_fqn: "net.minecraft.world.entity.ai.attributes.AttributeSupplier" }
+
+  - id: "yarn-ext-damage-source"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.damage.DamageSource" }
+    action: { new_fqn: "net.minecraft.world.damagesource.DamageSource" }
+
+  - id: "yarn-ext-entity-pose"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.EntityPose" }
+    action: { new_fqn: "net.minecraft.world.entity.Pose" }
+
+  - id: "yarn-ext-spawn-reason"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.SpawnReason" }
+    action: { new_fqn: "net.minecraft.world.entity.EntitySpawnReason" }
+
+  - id: "yarn-ext-status-effect-category"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.effect.StatusEffectCategory" }
+    action: { new_fqn: "net.minecraft.world.effect.MobEffectCategory" }
+
+  # --- Mundo, chunks, biomas y reglas ---
+  - id: "yarn-ext-client-world"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.world.ClientWorld" }
+    action: { new_fqn: "net.minecraft.client.multiplayer.ClientLevel" }
+
+  - id: "yarn-ext-chunk"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.chunk.Chunk" }
+    action: { new_fqn: "net.minecraft.world.level.chunk.ChunkAccess" }
+
+  - id: "yarn-ext-world-chunk"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.chunk.WorldChunk" }
+    action: { new_fqn: "net.minecraft.world.level.chunk.LevelChunk" }
+
+  - id: "yarn-ext-biome"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.biome.Biome" }
+    action: { new_fqn: "net.minecraft.world.level.biome.Biome" }
+
+  - id: "yarn-ext-biome-keys"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.biome.BiomeKeys" }
+    action: { new_fqn: "net.minecraft.world.level.biome.Biomes" }
+
+  - id: "yarn-ext-heightmap"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.Heightmap" }
+    action: { new_fqn: "net.minecraft.world.level.levelgen.Heightmap" }
+
+  - id: "yarn-ext-game-rules"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.GameRules" }
+    action: { new_fqn: "net.minecraft.world.level.GameRules" }
+
+  - id: "yarn-ext-difficulty"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.Difficulty" }
+    action: { new_fqn: "net.minecraft.world.Difficulty" }
+
+  - id: "yarn-ext-explosion"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.explosion.Explosion" }
+    action: { new_fqn: "net.minecraft.world.level.Explosion" }
+
+  - id: "yarn-ext-raycast-context"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.RaycastContext" }
+    action: { new_fqn: "net.minecraft.world.level.ClipContext" }
+
+  - id: "yarn-ext-light-type"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.LightType" }
+    action: { new_fqn: "net.minecraft.world.level.LightLayer" }
+
+  # --- Networking, NBT, Codecs y serialización ---
+  - id: "yarn-ext-packet-byte-buf"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.network.PacketByteBuf" }
+    action: { new_fqn: "net.minecraft.network.FriendlyByteBuf" }
+
+  - id: "yarn-ext-registry-byte-buf"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.network.RegistryByteBuf" }
+    action: { new_fqn: "net.minecraft.network.RegistryFriendlyByteBuf" }
+
+  - id: "yarn-ext-packet-codec"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.network.codec.PacketCodec" }
+    action: { new_fqn: "net.minecraft.network.codec.StreamCodec" }
+
+  - id: "yarn-ext-packet-codecs"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.network.codec.PacketCodecs" }
+    action: { new_fqn: "net.minecraft.network.codec.ByteBufCodecs" }
+
+  - id: "yarn-ext-custom-payload"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.network.packet.CustomPayload" }
+    action: { new_fqn: "net.minecraft.network.protocol.common.custom.CustomPacketPayload" }
+
+  - id: "yarn-ext-nbt-element"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.nbt.NbtElement" }
+    action: { new_fqn: "net.minecraft.nbt.Tag" }
+
+  - id: "yarn-ext-nbt-string"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.nbt.NbtString" }
+    action: { new_fqn: "net.minecraft.nbt.StringTag" }
+
+  - id: "yarn-ext-nbt-int"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.nbt.NbtInt" }
+    action: { new_fqn: "net.minecraft.nbt.IntTag" }
+
+  - id: "yarn-ext-registry-wrapper"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.RegistryWrapper" }
+    action: { new_fqn: "net.minecraft.core.HolderLookup" }
+
+  # --- Cliente, pantallas, widgets y renderizado ---
+  - id: "yarn-ext-minecraft-client"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.MinecraftClient" }
+    action: { new_fqn: "net.minecraft.client.Minecraft" }
+
+  - id: "yarn-ext-client-player-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.network.ClientPlayerEntity" }
+    action: { new_fqn: "net.minecraft.client.player.LocalPlayer" }
+
+  - id: "yarn-ext-draw-context"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.gui.DrawContext" }
+    action: { new_fqn: "net.minecraft.client.gui.GuiGraphics" }
+
+  - id: "yarn-ext-screen"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.gui.screen.Screen" }
+    action: { new_fqn: "net.minecraft.client.gui.screens.Screen" }
+
+  - id: "yarn-ext-handled-screen"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.gui.screen.ingame.HandledScreen" }
+    action: { new_fqn: "net.minecraft.client.gui.screens.inventory.AbstractContainerScreen" }
+
+  - id: "yarn-ext-button-widget"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.gui.widget.ButtonWidget" }
+    action: { new_fqn: "net.minecraft.client.gui.components.Button" }
+
+  - id: "yarn-ext-text-field-widget"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.gui.widget.TextFieldWidget" }
+    action: { new_fqn: "net.minecraft.client.gui.components.EditBox" }
+
+  - id: "yarn-ext-text-renderer"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.font.TextRenderer" }
+    action: { new_fqn: "net.minecraft.client.gui.Font" }
+
+  - id: "yarn-ext-matrix-stack"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.util.math.MatrixStack" }
+    action: { new_fqn: "com.mojang.blaze3d.vertex.PoseStack" }
+
+  - id: "yarn-ext-vertex-consumer-provider"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.render.VertexConsumerProvider" }
+    action: { new_fqn: "net.minecraft.client.renderer.MultiBufferSource" }
+
+  - id: "yarn-ext-vertex-consumer"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.render.VertexConsumer" }
+    action: { new_fqn: "com.mojang.blaze3d.vertex.VertexConsumer" }
+
+  - id: "yarn-ext-render-layer"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.render.RenderLayer" }
+    action: { new_fqn: "net.minecraft.client.renderer.RenderType" }
+
+  - id: "yarn-ext-key-binding"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.option.KeyBinding" }
+    action: { new_fqn: "net.minecraft.client.KeyMapping" }
+
+  - id: "yarn-ext-game-renderer"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.render.GameRenderer" }
+    action: { new_fqn: "net.minecraft.client.renderer.GameRenderer" }
+
+  - id: "yarn-ext-world-renderer"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.client.render.WorldRenderer" }
+    action: { new_fqn: "net.minecraft.client.renderer.LevelRenderer" }

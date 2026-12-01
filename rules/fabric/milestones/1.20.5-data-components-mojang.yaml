@@ -1,0 +1,65 @@
+schema_version: "1.0"
+id: "fabric-1.20.5-data-components-mojang"
+loader: "fabric"
+mappings_filter: "mojang"
+min_target: "1.20.5"
+max_target: "26.1"
+from_version: "1.20.2-1.20.4 (Mojang)"
+to_version: "1.20.5-1.21.11 (Mojang)"
+description: "Migra métodos legacy de NBT/nombre en ItemStack hacia DataComponents (Mojang, MC 1.20.5-1.21.11)."
+
+rules:
+  - id: "mojang-1205-itemstack-get-custom-name"
+    type: "rewrite_invocation"
+    match:
+      owner: "net.minecraft.world.item.ItemStack"
+      method: "getCustomName"
+      arity: 0
+    action:
+      template: "$receiver.get(DataComponents.CUSTOM_NAME)"
+      add_imports:
+        - "net.minecraft.core.component.DataComponents"
+
+  - id: "mojang-1205-itemstack-has-custom-name"
+    type: "rewrite_invocation"
+    match:
+      owner: "net.minecraft.world.item.ItemStack"
+      method: "hasCustomName"
+      arity: 0
+    action:
+      template: "$receiver.has(DataComponents.CUSTOM_NAME)"
+      add_imports:
+        - "net.minecraft.core.component.DataComponents"
+
+  - id: "mojang-1205-itemstack-set-custom-name"
+    type: "rewrite_invocation"
+    match:
+      owner: "net.minecraft.world.item.ItemStack"
+      method: "setCustomName"
+      arity: 1
+    action:
+      template: "$receiver.set(DataComponents.CUSTOM_NAME, $arg0)"
+      add_imports:
+        - "net.minecraft.core.component.DataComponents"
+
+  - id: "flag-mojang-1205-get-tag"
+    type: "flag_manual_review"
+    severity: "warning"
+    match:
+      owner: "net.minecraft.world.item.ItemStack"
+      method: "getTag"
+    action:
+      category: "data-components"
+      reason: "ItemStack#getTag() fue reemplazado por DataComponents en MC 1.20.5."
+      suggestion: "Usar stack.get(DataComponents.CUSTOM_DATA) o un DataComponentType propio."
+
+  - id: "flag-mojang-1205-get-or-create-tag"
+    type: "flag_manual_review"
+    severity: "warning"
+    match:
+      owner: "net.minecraft.world.item.ItemStack"
+      method: "getOrCreateTag"
+    action:
+      category: "data-components"
+      reason: "ItemStack#getOrCreateTag() fue reemplazado por DataComponents en MC 1.20.5."
+      suggestion: "Usar CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> ...)."

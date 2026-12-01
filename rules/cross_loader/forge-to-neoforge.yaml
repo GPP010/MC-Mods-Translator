@@ -1,0 +1,121 @@
+schema_version: "1.0"
+id: "cross-forge-to-neoforge"
+loader: "neoforge"
+mappings_filter: "any"
+min_target: "1.20.2"
+from_version: "Forge 1.20.2+"
+to_version: "NeoForge 1.20.2+"
+description: "Traduce paquetes, tipos y buses de Forge (net.minecraftforge) a NeoForge (net.neoforged)."
+
+rules:
+  - id: "f2nf-mod-annotation"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.fml.common.Mod" }
+    action: { new_fqn: "net.neoforged.fml.common.Mod" }
+
+  - id: "f2nf-ieventbus"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.eventbus.api.IEventBus" }
+    action: { new_fqn: "net.neoforged.bus.api.IEventBus" }
+
+  - id: "f2nf-subscribe-event"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.eventbus.api.SubscribeEvent" }
+    action: { new_fqn: "net.neoforged.bus.api.SubscribeEvent" }
+
+  - id: "f2nf-minecraft-forge-bus"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.common.MinecraftForge" }
+    action: { new_fqn: "net.neoforged.neoforge.common.NeoForge" }
+
+  - id: "f2nf-deferred-register"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.registries.DeferredRegister" }
+    action: { new_fqn: "net.neoforged.neoforge.registries.DeferredRegister" }
+
+  - id: "f2nf-registry-object"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.registries.RegistryObject" }
+    action: { new_fqn: "net.neoforged.neoforge.registries.DeferredHolder" }
+
+  - id: "f2nf-forge-registries"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.registries.ForgeRegistries" }
+    action: { new_fqn: "net.minecraft.core.registries.BuiltInRegistries" }
+
+  - id: "f2nf-dist"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.api.distmarker.Dist" }
+    action: { new_fqn: "net.neoforged.api.distmarker.Dist" }
+
+  - id: "f2nf-onlyin"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.api.distmarker.OnlyIn" }
+    action: { new_fqn: "net.neoforged.api.distmarker.OnlyIn" }
+
+  - id: "f2nf-modlist"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.fml.ModList" }
+    action: { new_fqn: "net.neoforged.fml.ModList" }
+
+  - id: "f2nf-fml-paths"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.fml.loading.FMLPaths" }
+    action: { new_fqn: "net.neoforged.fml.loading.FMLPaths" }
+
+  - id: "f2nf-fml-environment"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.fml.loading.FMLEnvironment" }
+    action: { new_fqn: "net.neoforged.fml.loading.FMLEnvironment" }
+
+  - id: "f2nf-common-setup"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent" }
+    action: { new_fqn: "net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent" }
+
+  - id: "f2nf-client-setup"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent" }
+    action: { new_fqn: "net.neoforged.fml.event.lifecycle.FMLClientSetupEvent" }
+
+  - id: "f2nf-config-spec"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.common.ForgeConfigSpec" }
+    action: { new_fqn: "net.neoforged.neoforge.common.ModConfigSpec" }
+
+  - id: "f2nf-pkg-event"
+    type: "rename_package"
+    match: { old_package: "net.minecraftforge.event" }
+    action: { new_package: "net.neoforged.neoforge.event" }
+
+  - id: "f2nf-pkg-client-event"
+    type: "rename_package"
+    match: { old_package: "net.minecraftforge.client.event" }
+    action: { new_package: "net.neoforged.neoforge.client.event" }
+
+  - id: "f2nf-flag-fml-context"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext" }
+    action:
+      category: "forge-to-neoforge"
+      reason: "`FMLJavaModLoadingContext.get().getModEventBus()` fue reemplazado en NeoForge por inyección directa en el constructor del `@Mod`."
+      suggestion: "Recibe `IEventBus modEventBus` como parámetro del constructor `public TuMod(IEventBus modEventBus)`."
+
+  - id: "f2nf-flag-simple-channel"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.minecraftforge.network.simple.SimpleChannel" }
+    action:
+      category: "forge-to-neoforge-networking"
+      reason: "Forge `SimpleChannel` no existe en NeoForge 1.20.5+."
+      suggestion: "Migrar a `CustomPacketPayload` + `RegisterPayloadHandlersEvent`."
+
+  - id: "f2nf-flag-capabilities"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.minecraftforge.common.capabilities.ICapabilityProvider" }
+    action:
+      category: "forge-to-neoforge-capabilities"
+      reason: "Las `Capabilities` de Forge cambiaron en NeoForge 1.20.4+."
+      suggestion: "Migrar a `RegisterCapabilitiesEvent` o `AttachmentType` (Data Attachments) de NeoForge."

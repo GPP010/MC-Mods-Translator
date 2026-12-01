@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="neodemo"
+version="1.0.0"
+displayName="NeoForge Demo"
+authors="GPP010"
+description='''
+Mod NeoForge 1.21.1 de prueba.
+'''
+
+[[dependencies.neodemo]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.neodemo]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"

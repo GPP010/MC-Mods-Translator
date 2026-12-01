@@ -1,0 +1,258 @@
+schema_version: "1.0"
+id: "fabric-26.3-yarn-extended-methods"
+loader: "fabric"
+mappings_filter: "any"
+min_target: "26.1"
+from_version: "1.20.2-1.21.11"
+to_version: "26.1+"
+description: "Reglas deterministas ampliadas de métodos, campos y @Override para BlockState, CompoundTag, BlockPos, Entity, BlockEntity, GuiGraphics y Screen."
+
+rules:
+  # --- BlockState ---
+  - id: "ext-blockstate-with"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockState", method: "with", arity: 2 }
+    action: { new_method: "setValue" }
+
+  - id: "ext-blockstate-get"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockState", method: "get", arity: 1 }
+    action: { new_method: "getValue" }
+
+  - id: "ext-blockstate-contains"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockState", method: "contains", arity: 1 }
+    action: { new_method: "hasProperty" }
+
+  # --- CompoundTag (NbtCompound) ---
+  - id: "ext-nbt-put-uuid"
+    type: "rename_method"
+    match: { owner: "net.minecraft.nbt.CompoundTag", method: "putUuid", arity: 2 }
+    action: { new_method: "putUUID" }
+
+  - id: "ext-nbt-get-uuid"
+    type: "rename_method"
+    match: { owner: "net.minecraft.nbt.CompoundTag", method: "getUuid", arity: 1 }
+    action: { new_method: "getUUID" }
+
+  - id: "ext-nbt-contains-uuid"
+    type: "rename_method"
+    match: { owner: "net.minecraft.nbt.CompoundTag", method: "containsUuid", arity: 1 }
+    action: { new_method: "hasUUID" }
+
+  - id: "ext-nbt-get-keys"
+    type: "rename_method"
+    match: { owner: "net.minecraft.nbt.CompoundTag", method: "getKeys", arity: 0 }
+    action: { new_method: "getAllKeys" }
+
+  # --- BlockPos ---
+  - id: "ext-blockpos-to-center-pos"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "toCenterPos", arity: 0 }
+    action: { new_method: "getCenter" }
+
+  - id: "ext-blockpos-of-floored-3"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "ofFloored", arity: 3, static_only: true }
+    action: { new_method: "containing" }
+
+  - id: "ext-blockpos-of-floored-1"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "ofFloored", arity: 1, static_only: true }
+    action: { new_method: "containing" }
+
+  - id: "ext-blockpos-manhattan"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "getManhattanDistance", arity: 1 }
+    action: { new_method: "distManhattan" }
+
+  - id: "ext-blockpos-within-distance"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "isWithinDistance", arity: 2 }
+    action: { new_method: "closerToCenterThan" }
+
+  # --- Entity / LivingEntity / Player (heredados automáticamente por subclases) ---
+  - id: "ext-entity-get-block-pos"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "getBlockPos", arity: 0 }
+    action: { new_method: "blockPosition" }
+
+  - id: "ext-entity-get-pos"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "getPos", arity: 0 }
+    action: { new_method: "position" }
+
+  - id: "ext-entity-get-eye-pos"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "getEyePos", arity: 0 }
+    action: { new_method: "getEyePosition" }
+
+  - id: "ext-entity-get-uuid"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "getUuid", arity: 0 }
+    action: { new_method: "getUUID" }
+
+  - id: "ext-entity-is-sneaking"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "isSneaking", arity: 0 }
+    action: { new_method: "isShiftKeyDown" }
+
+  - id: "ext-entity-get-velocity"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "getVelocity", arity: 0 }
+    action: { new_method: "getDeltaMovement" }
+
+  - id: "ext-entity-set-velocity-1"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "setVelocity", arity: 1 }
+    action: { new_method: "setDeltaMovement" }
+
+  - id: "ext-entity-set-velocity-3"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "setVelocity", arity: 3 }
+    action: { new_method: "setDeltaMovement" }
+
+  - id: "ext-living-main-hand"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "getMainHandStack", arity: 0 }
+    action: { new_method: "getMainHandItem" }
+
+  - id: "ext-living-off-hand"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "getOffHandStack", arity: 0 }
+    action: { new_method: "getOffhandItem" }
+
+  - id: "ext-living-set-stack-in-hand"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "setStackInHand", arity: 2 }
+    action: { new_method: "setItemInHand" }
+
+  - id: "ext-living-add-status-effect"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "addStatusEffect", arity: 1 }
+    action: { new_method: "addEffect" }
+
+  - id: "ext-living-has-status-effect"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "hasStatusEffect", arity: 1 }
+    action: { new_method: "hasEffect" }
+
+  - id: "ext-living-remove-status-effect"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "removeStatusEffect", arity: 1 }
+    action: { new_method: "removeEffect" }
+
+  # --- ItemStack ---
+  - id: "ext-itemstack-get-damage"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "getDamage", arity: 0 }
+    action: { new_method: "getDamageValue" }
+
+  - id: "ext-itemstack-set-damage"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "setDamage", arity: 1 }
+    action: { new_method: "setDamageValue" }
+
+  # --- Level ---
+  - id: "ext-level-break-block-2"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "breakBlock", arity: 2 }
+    action: { new_method: "destroyBlock" }
+
+  - id: "ext-level-break-block-3"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "breakBlock", arity: 3 }
+    action: { new_method: "destroyBlock" }
+
+  - id: "ext-level-get-time"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "getTime", arity: 0 }
+    action: { new_method: "getGameTime" }
+
+  - id: "ext-level-get-time-of-day"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "getTimeOfDay", arity: 0 }
+    action: { new_method: "getDayTime" }
+
+  # --- Component / MutableComponent ---
+  - id: "ext-component-formatted"
+    type: "rename_method"
+    match: { owner: "net.minecraft.network.chat.MutableComponent", method: "formatted" }
+    action: { new_method: "withStyle" }
+
+  # --- BlockEntity ---
+  - id: "ext-be-mark-dirty"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.entity.BlockEntity", method: "markDirty", arity: 0 }
+    action: { new_method: "setChanged" }
+
+  - id: "ext-be-get-pos"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.entity.BlockEntity", method: "getPos", arity: 0 }
+    action: { new_method: "getBlockPos" }
+
+  - id: "ext-be-get-world"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.entity.BlockEntity", method: "getWorld", arity: 0 }
+    action: { new_method: "getLevel" }
+
+  - id: "ext-be-get-cached-state"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.entity.BlockEntity", method: "getCachedState", arity: 0 }
+    action: { new_method: "getBlockState" }
+
+  - id: "ext-be-override-read-nbt"
+    type: "rename_override"
+    match: { owner: "net.minecraft.world.level.block.entity.BlockEntity", method: "readNbt", arity: 2 }
+    action: { new_method: "loadAdditional" }
+
+  - id: "ext-be-override-write-nbt"
+    type: "rename_override"
+    match: { owner: "net.minecraft.world.level.block.entity.BlockEntity", method: "writeNbt", arity: 2 }
+    action: { new_method: "saveAdditional" }
+
+  # --- Cliente: Minecraft, GuiGraphics y Screen ---
+  - id: "ext-mc-field-world"
+    type: "rename_field"
+    match: { owner: "net.minecraft.client.Minecraft", field: "world" }
+    action: { new_field: "level" }
+
+  - id: "ext-mc-field-text-renderer"
+    type: "rename_field"
+    match: { owner: "net.minecraft.client.Minecraft", field: "textRenderer" }
+    action: { new_field: "font" }
+
+  - id: "ext-gui-draw-text"
+    type: "rename_method"
+    match: { owner: "net.minecraft.client.gui.GuiGraphics", method: "drawText" }
+    action: { new_method: "drawString" }
+
+  - id: "ext-gui-draw-centered"
+    type: "rename_method"
+    match: { owner: "net.minecraft.client.gui.GuiGraphics", method: "drawCenteredTextWithShadow" }
+    action: { new_method: "drawCenteredString" }
+
+  - id: "ext-gui-draw-texture"
+    type: "rename_method"
+    match: { owner: "net.minecraft.client.gui.GuiGraphics", method: "drawTexture" }
+    action: { new_method: "blit" }
+
+  - id: "ext-gui-draw-item"
+    type: "rename_method"
+    match: { owner: "net.minecraft.client.gui.GuiGraphics", method: "drawItem" }
+    action: { new_method: "renderItem" }
+
+  - id: "ext-gui-get-matrices"
+    type: "rename_method"
+    match: { owner: "net.minecraft.client.gui.GuiGraphics", method: "getMatrices", arity: 0 }
+    action: { new_method: "pose" }
+
+  - id: "ext-screen-override-should-pause"
+    type: "rename_override"
+    match: { owner: "net.minecraft.client.gui.screens.Screen", method: "shouldPause", arity: 0 }
+    action: { new_method: "isPauseScreen" }
+
+  - id: "ext-screen-override-close"
+    type: "rename_override"
+    match: { owner: "net.minecraft.client.gui.screens.Screen", method: "close", arity: 0 }
+    action: { new_method: "onClose" }

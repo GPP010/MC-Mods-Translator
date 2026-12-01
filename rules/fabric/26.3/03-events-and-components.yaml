@@ -1,0 +1,238 @@
+schema_version: "1.0"
+id: "fabric-26.3-events-and-components"
+loader: "fabric"
+mappings_filter: "any"
+min_target: "26.1"
+from_version: "1.20.2-1.21.11"
+to_version: "26.1+"
+description: "Migración determinista de Data Components, métodos frecuentes y @Override de Item/Block hacia MC 26.1+ / 26.3."
+
+rules:
+  # --- Data Components en ItemStack ---
+  - id: "itemstack-get-custom-name"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "getCustomName", arity: 0 }
+    action:
+      template: "$receiver.get(DataComponents.CUSTOM_NAME)"
+      add_imports: ["net.minecraft.core.component.DataComponents"]
+
+  - id: "itemstack-has-custom-name"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "hasCustomName", arity: 0 }
+    action:
+      template: "$receiver.has(DataComponents.CUSTOM_NAME)"
+      add_imports: ["net.minecraft.core.component.DataComponents"]
+
+  - id: "itemstack-set-custom-name"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "setCustomName", arity: 1 }
+    action:
+      template: "$receiver.set(DataComponents.CUSTOM_NAME, $arg0)"
+      add_imports: ["net.minecraft.core.component.DataComponents"]
+
+  - id: "itemstack-remove-custom-name"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "removeCustomName", arity: 0 }
+    action:
+      template: "$receiver.remove(DataComponents.CUSTOM_NAME)"
+      add_imports: ["net.minecraft.core.component.DataComponents"]
+
+  # --- Métodos de ItemStack ---
+  - id: "itemstack-decrement"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "decrement", arity: 1 }
+    action: { new_method: "shrink" }
+
+  - id: "itemstack-increment"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "increment", arity: 1 }
+    action: { new_method: "grow" }
+
+  - id: "itemstack-is-of"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "isOf", arity: 1 }
+    action: { new_method: "is" }
+
+  - id: "itemstack-is-in"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "isIn", arity: 1 }
+    action: { new_method: "is" }
+
+  # --- Métodos de BlockState ---
+  - id: "blockstate-is-of"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockState", method: "isOf", arity: 1 }
+    action: { new_method: "is" }
+
+  - id: "blockstate-is-in"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockState", method: "isIn", arity: 1 }
+    action: { new_method: "is" }
+
+  # --- Métodos de Level / World ---
+  - id: "level-is-client-method"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "isClient", arity: 0 }
+    action: { new_method: "isClientSide" }
+
+  - id: "level-is-client-field"
+    type: "rename_field"
+    match: { owner: "net.minecraft.world.level.Level", field: "isClient" }
+    action: { new_field: "isClientSide()" }
+
+  - id: "level-set-block-state-2"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "setBlockState", arity: 2 }
+    action: { new_method: "setBlockAndUpdate" }
+
+  - id: "level-set-block-state-3"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "setBlockState", arity: 3 }
+    action: { new_method: "setBlock" }
+
+  - id: "level-spawn-entity"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.Level", method: "spawnEntity", arity: 1 }
+    action: { new_method: "addFreshEntity" }
+
+  # --- Métodos de BlockPos ---
+  - id: "blockpos-up-0"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "up", arity: 0 }
+    action: { new_method: "above" }
+
+  - id: "blockpos-up-1"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "up", arity: 1 }
+    action: { new_method: "above" }
+
+  - id: "blockpos-down-0"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "down", arity: 0 }
+    action: { new_method: "below" }
+
+  - id: "blockpos-down-1"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "down", arity: 1 }
+    action: { new_method: "below" }
+
+  - id: "blockpos-offset-1"
+    type: "rename_method"
+    match: { owner: "net.minecraft.core.BlockPos", method: "offset", arity: 1 }
+    action: { new_method: "relative" }
+
+  # --- Métodos de Text / Component ---
+  - id: "component-of-to-literal"
+    type: "rename_method"
+    match: { owner: "net.minecraft.network.chat.Component", method: "of", arity: 1, static_only: true }
+    action: { new_method: "literal" }
+
+  # --- Métodos de Player / LivingEntity / Entity ---
+  - id: "player-get-stack-in-hand"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.player.Player", method: "getStackInHand", arity: 1 }
+    action: { new_method: "getItemInHand" }
+
+  - id: "living-get-stack-in-hand"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.LivingEntity", method: "getStackInHand", arity: 1 }
+    action: { new_method: "getItemInHand" }
+
+  - id: "player-give-item-stack"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.player.Player", method: "giveItemStack", arity: 1 }
+    action: { new_method: "addItem" }
+
+  - id: "player-get-world"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.player.Player", method: "getWorld", arity: 0 }
+    action: { new_method: "level" }
+
+  - id: "entity-get-world"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.entity.Entity", method: "getWorld", arity: 0 }
+    action: { new_method: "level" }
+
+  # --- Métodos de UseOnContext ---
+  - id: "useoncontext-get-world"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.context.UseOnContext", method: "getWorld", arity: 0 }
+    action: { new_method: "getLevel" }
+
+  - id: "useoncontext-get-block-pos"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.context.UseOnContext", method: "getBlockPos", arity: 0 }
+    action: { new_method: "getClickedPos" }
+
+  - id: "useoncontext-get-stack"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.context.UseOnContext", method: "getStack", arity: 0 }
+    action: { new_method: "getItemInHand" }
+
+  # --- @Override en subclases de Item (Yarn -> Mojang) ---
+  - id: "override-item-use-on-block"
+    type: "rename_override"
+    description: "Item#useOnBlock(UseOnContext) -> Item#useOn(UseOnContext)"
+    match: { owner: "net.minecraft.world.item.Item", method: "useOnBlock", arity: 1 }
+    action: { new_method: "useOn" }
+
+  - id: "override-item-append-tooltip"
+    type: "rename_override"
+    description: "Item#appendTooltip(...) -> Item#appendHoverText(...)"
+    match: { owner: "net.minecraft.world.item.Item", method: "appendTooltip" }
+    action: { new_method: "appendHoverText" }
+
+  - id: "override-item-post-hit"
+    type: "rename_override"
+    description: "Item#postHit(...) -> Item#hurtEnemy(...)"
+    match: { owner: "net.minecraft.world.item.Item", method: "postHit", arity: 3 }
+    action: { new_method: "hurtEnemy" }
+
+  - id: "override-item-post-mine"
+    type: "rename_override"
+    description: "Item#postMine(...) -> Item#mineBlock(...)"
+    match: { owner: "net.minecraft.world.item.Item", method: "postMine", arity: 5 }
+    action: { new_method: "mineBlock" }
+
+  - id: "override-item-finish-using"
+    type: "rename_override"
+    description: "Item#finishUsing(...) -> Item#finishUsingItem(...)"
+    match: { owner: "net.minecraft.world.item.Item", method: "finishUsing", arity: 3 }
+    action: { new_method: "finishUsingItem" }
+
+  - id: "override-item-has-glint"
+    type: "rename_override"
+    description: "Item#hasGlint(...) -> Item#isFoil(...)"
+    match: { owner: "net.minecraft.world.item.Item", method: "hasGlint", arity: 1 }
+    action: { new_method: "isFoil" }
+
+  # --- @Override en subclases de Block (Yarn -> Mojang) ---
+  - id: "override-block-on-use"
+    type: "rename_override"
+    description: "Block#onUse(...) -> Block#useWithoutItem(...)"
+    match: { owner: "net.minecraft.world.level.block.Block", method: "onUse" }
+    action: { new_method: "useWithoutItem" }
+
+  - id: "override-block-on-use-with-item"
+    type: "rename_override"
+    description: "Block#onUseWithItem(...) -> Block#useItemOn(...)"
+    match: { owner: "net.minecraft.world.level.block.Block", method: "onUseWithItem" }
+    action: { new_method: "useItemOn" }
+
+  - id: "override-block-on-placed"
+    type: "rename_override"
+    description: "Block#onPlaced(...) -> Block#setPlacedBy(...)"
+    match: { owner: "net.minecraft.world.level.block.Block", method: "onPlaced", arity: 5 }
+    action: { new_method: "setPlacedBy" }
+
+  - id: "override-block-get-outline-shape"
+    type: "rename_override"
+    description: "Block#getOutlineShape(...) -> Block#getShape(...)"
+    match: { owner: "net.minecraft.world.level.block.Block", method: "getOutlineShape", arity: 4 }
+    action: { new_method: "getShape" }
+
+  - id: "override-block-append-properties"
+    type: "rename_override"
+    description: "Block#appendProperties(...) -> Block#createBlockStateDefinition(...)"
+    match: { owner: "net.minecraft.world.level.block.Block", method: "appendProperties", arity: 1 }
+    action: { new_method: "createBlockStateDefinition" }

@@ -1,0 +1,415 @@
+schema_version: "1.0"
+id: "fabric-26.3-yarn-to-mojang-core"
+loader: "fabric"
+mappings_filter: "yarn"
+min_target: "26.1"
+from_version: "1.20.2-1.21.11 (Yarn)"
+to_version: "26.1+ (Official)"
+description: "Mapeo determinista amplio de clases Yarn hacia nombres oficiales de Mojang en Minecraft 26.1+ / 26.3."
+
+rules:
+  # --- Registros y tags ---
+  - id: "yarn-registry-core"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.Registry" }
+    action: { new_fqn: "net.minecraft.core.Registry" }
+
+  - id: "yarn-registries-to-builtin"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.Registries" }
+    action: { new_fqn: "net.minecraft.core.registries.BuiltInRegistries" }
+
+  - id: "yarn-registry-keys"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.RegistryKeys" }
+    action: { new_fqn: "net.minecraft.core.registries.Registries" }
+
+  - id: "yarn-registry-key"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.RegistryKey" }
+    action: { new_fqn: "net.minecraft.resources.ResourceKey" }
+
+  - id: "yarn-registry-entry"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.entry.RegistryEntry" }
+    action: { new_fqn: "net.minecraft.core.Holder" }
+
+  - id: "yarn-tag-key"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.tag.TagKey" }
+    action: { new_fqn: "net.minecraft.tags.TagKey" }
+
+  - id: "yarn-item-tags"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.tag.ItemTags" }
+    action: { new_fqn: "net.minecraft.tags.ItemTags" }
+
+  - id: "yarn-block-tags"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.tag.BlockTags" }
+    action: { new_fqn: "net.minecraft.tags.BlockTags" }
+
+  - id: "yarn-entity-type-tags"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.tag.EntityTypeTags" }
+    action: { new_fqn: "net.minecraft.tags.EntityTypeTags" }
+
+  - id: "yarn-fluid-tags"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.registry.tag.FluidTags" }
+    action: { new_fqn: "net.minecraft.tags.FluidTags" }
+
+  # --- Ítems ---
+  - id: "yarn-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.Item" }
+    action: { new_fqn: "net.minecraft.world.item.Item" }
+
+  - id: "yarn-item-settings"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.Item.Settings" }
+    action: { new_fqn: "net.minecraft.world.item.Item.Properties" }
+
+  - id: "yarn-items"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.Items" }
+    action: { new_fqn: "net.minecraft.world.item.Items" }
+
+  - id: "yarn-item-stack"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ItemStack" }
+    action: { new_fqn: "net.minecraft.world.item.ItemStack" }
+
+  - id: "yarn-block-item"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.BlockItem" }
+    action: { new_fqn: "net.minecraft.world.item.BlockItem" }
+
+  - id: "yarn-item-group"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ItemGroup" }
+    action: { new_fqn: "net.minecraft.world.item.CreativeModeTab" }
+
+  - id: "yarn-item-groups"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ItemGroups" }
+    action: { new_fqn: "net.minecraft.world.item.CreativeModeTabs" }
+
+  - id: "yarn-item-usage-context"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ItemUsageContext" }
+    action: { new_fqn: "net.minecraft.world.item.context.UseOnContext" }
+
+  - id: "yarn-item-placement-context"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.ItemPlacementContext" }
+    action: { new_fqn: "net.minecraft.world.item.context.BlockPlaceContext" }
+
+  - id: "yarn-tooltip-type"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.item.tooltip.TooltipType" }
+    action: { new_fqn: "net.minecraft.world.item.TooltipFlag" }
+
+  - id: "yarn-rarity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.Rarity" }
+    action: { new_fqn: "net.minecraft.world.item.Rarity" }
+
+  - id: "yarn-dye-color"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.DyeColor" }
+    action: { new_fqn: "net.minecraft.world.item.DyeColor" }
+
+  # --- Bloques y fluidos ---
+  - id: "yarn-block"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.Block" }
+    action: { new_fqn: "net.minecraft.world.level.block.Block" }
+
+  - id: "yarn-blocks"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.Blocks" }
+    action: { new_fqn: "net.minecraft.world.level.block.Blocks" }
+
+  - id: "yarn-abstract-block"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.AbstractBlock" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.BlockBehaviour" }
+
+  - id: "yarn-abstract-block-settings"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.AbstractBlock.Settings" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.BlockBehaviour.Properties" }
+
+  - id: "yarn-block-state"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.BlockState" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.BlockState" }
+
+  - id: "yarn-state-manager"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.state.StateManager" }
+    action: { new_fqn: "net.minecraft.world.level.block.state.StateDefinition" }
+
+  - id: "yarn-block-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.entity.BlockEntity" }
+    action: { new_fqn: "net.minecraft.world.level.block.entity.BlockEntity" }
+
+  - id: "yarn-block-entity-type"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.block.entity.BlockEntityType" }
+    action: { new_fqn: "net.minecraft.world.level.block.entity.BlockEntityType" }
+
+  - id: "yarn-block-sound-group"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.sound.BlockSoundGroup" }
+    action: { new_fqn: "net.minecraft.world.level.block.SoundType" }
+
+  - id: "yarn-fluid"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.fluid.Fluid" }
+    action: { new_fqn: "net.minecraft.world.level.material.Fluid" }
+
+  - id: "yarn-fluids"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.fluid.Fluids" }
+    action: { new_fqn: "net.minecraft.world.level.material.Fluids" }
+
+  - id: "yarn-voxel-shape"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.shape.VoxelShape" }
+    action: { new_fqn: "net.minecraft.world.phys.shapes.VoxelShape" }
+
+  - id: "yarn-voxel-shapes"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.shape.VoxelShapes" }
+    action: { new_fqn: "net.minecraft.world.phys.shapes.Shapes" }
+
+  # --- Mundo, posiciones, matemáticas ---
+  - id: "yarn-world"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.World" }
+    action: { new_fqn: "net.minecraft.world.level.Level" }
+
+  - id: "yarn-world-view"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.WorldView" }
+    action: { new_fqn: "net.minecraft.world.level.LevelReader" }
+
+  - id: "yarn-world-access"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.WorldAccess" }
+    action: { new_fqn: "net.minecraft.world.level.LevelAccessor" }
+
+  - id: "yarn-block-view"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.world.BlockView" }
+    action: { new_fqn: "net.minecraft.world.level.BlockGetter" }
+
+  - id: "yarn-server-world"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.server.world.ServerWorld" }
+    action: { new_fqn: "net.minecraft.server.level.ServerLevel" }
+
+  - id: "yarn-block-pos"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.BlockPos" }
+    action: { new_fqn: "net.minecraft.core.BlockPos" }
+
+  - id: "yarn-chunk-pos"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.ChunkPos" }
+    action: { new_fqn: "net.minecraft.world.level.ChunkPos" }
+
+  - id: "yarn-direction"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.Direction" }
+    action: { new_fqn: "net.minecraft.core.Direction" }
+
+  - id: "yarn-vec3d"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.Vec3d" }
+    action: { new_fqn: "net.minecraft.world.phys.Vec3" }
+
+  - id: "yarn-vec3i"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.Vec3i" }
+    action: { new_fqn: "net.minecraft.core.Vec3i" }
+
+  - id: "yarn-box"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.Box" }
+    action: { new_fqn: "net.minecraft.world.phys.AABB" }
+
+  - id: "yarn-math-helper"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.MathHelper" }
+    action: { new_fqn: "net.minecraft.util.Mth" }
+
+  - id: "yarn-random"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.math.random.Random" }
+    action: { new_fqn: "net.minecraft.util.RandomSource" }
+
+  # --- Entidades, jugadores, efectos y contenedores ---
+  - id: "yarn-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.Entity" }
+    action: { new_fqn: "net.minecraft.world.entity.Entity" }
+
+  - id: "yarn-living-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.LivingEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.LivingEntity" }
+
+  - id: "yarn-player-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.player.PlayerEntity" }
+    action: { new_fqn: "net.minecraft.world.entity.player.Player" }
+
+  - id: "yarn-player-inventory"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.player.PlayerInventory" }
+    action: { new_fqn: "net.minecraft.world.entity.player.Inventory" }
+
+  - id: "yarn-server-player-entity"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.server.network.ServerPlayerEntity" }
+    action: { new_fqn: "net.minecraft.server.level.ServerPlayer" }
+
+  - id: "yarn-entity-type"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.EntityType" }
+    action: { new_fqn: "net.minecraft.world.entity.EntityType" }
+
+  - id: "yarn-equipment-slot"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.EquipmentSlot" }
+    action: { new_fqn: "net.minecraft.world.entity.EquipmentSlot" }
+
+  - id: "yarn-status-effect"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.effect.StatusEffect" }
+    action: { new_fqn: "net.minecraft.world.effect.MobEffect" }
+
+  - id: "yarn-status-effects"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.effect.StatusEffects" }
+    action: { new_fqn: "net.minecraft.world.effect.MobEffects" }
+
+  - id: "yarn-status-effect-instance"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.effect.StatusEffectInstance" }
+    action: { new_fqn: "net.minecraft.world.effect.MobEffectInstance" }
+
+  - id: "yarn-screen-handler"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.screen.ScreenHandler" }
+    action: { new_fqn: "net.minecraft.world.inventory.AbstractContainerMenu" }
+
+  - id: "yarn-inventory"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.inventory.Inventory" }
+    action: { new_fqn: "net.minecraft.world.Container" }
+
+  - id: "yarn-server-command-source"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.server.command.ServerCommandSource" }
+    action: { new_fqn: "net.minecraft.commands.CommandSourceStack" }
+
+  # --- Interacción, texto, partículas, sonidos y componentes ---
+  - id: "yarn-hand"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.Hand" }
+    action: { new_fqn: "net.minecraft.world.InteractionHand" }
+
+  - id: "yarn-action-result"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.ActionResult" }
+    action: { new_fqn: "net.minecraft.world.InteractionResult" }
+
+  - id: "yarn-typed-action-result"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.TypedActionResult" }
+    action: { new_fqn: "net.minecraft.world.InteractionResultHolder" }
+
+  - id: "yarn-hit-result"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.hit.HitResult" }
+    action: { new_fqn: "net.minecraft.world.phys.HitResult" }
+
+  - id: "yarn-block-hit-result"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.hit.BlockHitResult" }
+    action: { new_fqn: "net.minecraft.world.phys.BlockHitResult" }
+
+  - id: "yarn-entity-hit-result"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.hit.EntityHitResult" }
+    action: { new_fqn: "net.minecraft.world.phys.EntityHitResult" }
+
+  - id: "yarn-text"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.text.Text" }
+    action: { new_fqn: "net.minecraft.network.chat.Component" }
+
+  - id: "yarn-mutable-text"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.text.MutableText" }
+    action: { new_fqn: "net.minecraft.network.chat.MutableComponent" }
+
+  - id: "yarn-formatting"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.util.Formatting" }
+    action: { new_fqn: "net.minecraft.ChatFormatting" }
+
+  - id: "yarn-sound-event"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.sound.SoundEvent" }
+    action: { new_fqn: "net.minecraft.sounds.SoundEvent" }
+
+  - id: "yarn-sound-events"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.sound.SoundEvents" }
+    action: { new_fqn: "net.minecraft.sounds.SoundEvents" }
+
+  - id: "yarn-sound-category"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.sound.SoundCategory" }
+    action: { new_fqn: "net.minecraft.sounds.SoundSource" }
+
+  - id: "yarn-particle-types"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.particle.ParticleTypes" }
+    action: { new_fqn: "net.minecraft.core.particles.ParticleTypes" }
+
+  - id: "yarn-enchantments"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.enchantment.Enchantments" }
+    action: { new_fqn: "net.minecraft.world.item.enchantment.Enchantments" }
+
+  - id: "yarn-damage-types"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.entity.damage.DamageTypes" }
+    action: { new_fqn: "net.minecraft.world.damagesource.DamageTypes" }
+
+  - id: "yarn-data-component-types"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.component.DataComponentTypes" }
+    action: { new_fqn: "net.minecraft.core.component.DataComponents" }
+
+  - id: "yarn-data-component-type"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.component.ComponentType" }
+    action: { new_fqn: "net.minecraft.core.component.DataComponentType" }
+
+  - id: "yarn-nbt-compound"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.nbt.NbtCompound" }
+    action: { new_fqn: "net.minecraft.nbt.CompoundTag" }
+
+  - id: "yarn-nbt-list"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraft.nbt.NbtList" }
+    action: { new_fqn: "net.minecraft.nbt.ListTag" }

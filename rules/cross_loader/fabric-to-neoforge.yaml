@@ -1,0 +1,88 @@
+schema_version: "1.0"
+id: "cross-fabric-to-neoforge"
+loader: "common"
+mappings_filter: "any"
+min_target: "1.20.2"
+from_version: "Fabric 1.20.2+"
+to_version: "NeoForge 1.20.2+"
+description: "Traduce utilidades de Fabric a NeoForge y marca callbacks de Fabric API con su equivalente en NeoForge."
+
+rules:
+  - id: "f2nf-env-annotation"
+    type: "rename_type"
+    match: { old_fqn: "net.fabricmc.api.Environment" }
+    action: { new_fqn: "net.neoforged.api.distmarker.OnlyIn" }
+
+  - id: "f2nf-env-type"
+    type: "rename_type"
+    match: { old_fqn: "net.fabricmc.api.EnvType" }
+    action: { new_fqn: "net.neoforged.api.distmarker.Dist" }
+
+  - id: "f2nf-env-server"
+    type: "rename_field"
+    match: { owner: "net.neoforged.api.distmarker.Dist", field: "SERVER" }
+    action: { new_field: "DEDICATED_SERVER" }
+
+  # --- Flags con equivalentes en NeoForge ---
+  - id: "f2nf-flag-use-block-callback"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.fabric.api.event.player.UseBlockCallback" }
+    action:
+      category: "cross-loader-events"
+      reason: "Fabric `UseBlockCallback` no existe en NeoForge."
+      suggestion: "Escuchar `PlayerInteractEvent.RightClickBlock` con `@SubscribeEvent` en `NeoForge.EVENT_BUS`."
+
+  - id: "f2nf-flag-use-item-callback"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.fabric.api.event.player.UseItemCallback" }
+    action:
+      category: "cross-loader-events"
+      reason: "Fabric `UseItemCallback` no existe en NeoForge."
+      suggestion: "Escuchar `PlayerInteractEvent.RightClickItem` con `@SubscribeEvent` en `NeoForge.EVENT_BUS`."
+
+  - id: "f2nf-flag-block-break-event"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents" }
+    action:
+      category: "cross-loader-events"
+      reason: "Fabric `PlayerBlockBreakEvents` no existe en NeoForge."
+      suggestion: "Escuchar `BlockEvent.BreakEvent` con `@SubscribeEvent` en `NeoForge.EVENT_BUS`."
+
+  - id: "f2nf-flag-server-tick"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents" }
+    action:
+      category: "cross-loader-events"
+      reason: "Fabric `ServerTickEvents` no existe en NeoForge."
+      suggestion: "Escuchar `ServerTickEvent.Pre`/`Post` o `LevelTickEvent` en `NeoForge.EVENT_BUS`."
+
+  - id: "f2nf-flag-item-group-events"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents" }
+    action:
+      category: "cross-loader-creative-tabs"
+      reason: "Fabric `ItemGroupEvents` no existe en NeoForge."
+      suggestion: "Escuchar `BuildCreativeModeTabContentsEvent` en el `modEventBus`."
+
+  - id: "f2nf-flag-networking"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking" }
+    action:
+      category: "cross-loader-networking"
+      reason: "Fabric `ServerPlayNetworking` difiere del networking de NeoForge."
+      suggestion: "Registrar `CustomPacketPayload` en `RegisterPayloadHandlersEvent` y enviar con `PacketDistributor`."
+
+  - id: "f2nf-flag-client-mod-init"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.fabricmc.api.ClientModInitializer" }
+    action:
+      category: "cross-loader-entrypoint"
+      reason: "`ClientModInitializer` es específico de Fabric."
+      suggestion: "Usar `@Mod(value = MOD_ID, dist = Dist.CLIENT)` o escuchar `FMLClientSetupEvent` en el `modEventBus`."

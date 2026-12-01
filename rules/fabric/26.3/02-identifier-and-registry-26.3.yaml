@@ -1,0 +1,140 @@
+schema_version: "1.0"
+id: "fabric-26.3-identifier-and-registry"
+loader: "fabric"
+mappings_filter: "any"
+min_target: "26.1"
+from_version: "1.20.2-1.21.11"
+to_version: "26.1+"
+description: "Migración determinista de ResourceLocation/Identifier, Settings->Properties y builders en MC 26.1+ / 26.3."
+
+rules:
+  # --- ResourceLocation -> Identifier (cambio oficial de MC 26.1+) ---
+  - id: "mc26-resourcelocation-to-identifier"
+    type: "rename_type"
+    description: "net.minecraft.resources.ResourceLocation -> net.minecraft.resources.Identifier"
+    match: { old_fqn: "net.minecraft.resources.ResourceLocation" }
+    action: { new_fqn: "net.minecraft.resources.Identifier" }
+
+  - id: "yarn-util-identifier-to-resources"
+    type: "rename_type"
+    description: "net.minecraft.util.Identifier -> net.minecraft.resources.Identifier"
+    match: { old_fqn: "net.minecraft.util.Identifier" }
+    action: { new_fqn: "net.minecraft.resources.Identifier" }
+
+  # --- Constructores y factories de Identifier ---
+  - id: "id-ctor-2-to-factory"
+    type: "rewrite_constructor"
+    match: { owner: "net.minecraft.resources.Identifier", arity: 2 }
+    action:
+      template: "Identifier.fromNamespaceAndPath($arg0, $arg1)"
+      add_imports: ["net.minecraft.resources.Identifier"]
+
+  - id: "id-ctor-1-to-parse"
+    type: "rewrite_constructor"
+    match: { owner: "net.minecraft.resources.Identifier", arity: 1 }
+    action:
+      template: "Identifier.parse($arg0)"
+      add_imports: ["net.minecraft.resources.Identifier"]
+
+  - id: "id-of-2-to-from-namespace-and-path"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.resources.Identifier", method: "of", arity: 2, static_only: true }
+    action: { template: "Identifier.fromNamespaceAndPath($arg0, $arg1)" }
+
+  - id: "id-of-1-to-parse"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.resources.Identifier", method: "of", arity: 1, static_only: true }
+    action: { template: "Identifier.parse($arg0)" }
+
+  - id: "id-of-vanilla-to-default-ns"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.resources.Identifier", method: "ofVanilla", arity: 1, static_only: true }
+    action: { template: "Identifier.withDefaultNamespace($arg0)" }
+
+  # --- Item.Settings -> Item.Properties / BlockBehaviour.Properties ---
+  - id: "item-settings-ctor"
+    type: "rewrite_constructor"
+    match: { owner: "net.minecraft.world.item.Item.Settings", arity: 0 }
+    action: { template: "new Item.Properties()" }
+
+  - id: "block-settings-create"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Settings", method: "create", arity: 0, static_only: true }
+    action: { template: "BlockBehaviour.Properties.of()" }
+
+  - id: "block-properties-create"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "create", arity: 0, static_only: true }
+    action: { template: "BlockBehaviour.Properties.of()" }
+
+  - id: "block-settings-copy"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Settings", method: "copy", arity: 1, static_only: true }
+    action: { template: "BlockBehaviour.Properties.ofFullCopy($arg0)" }
+
+  - id: "block-properties-copy"
+    type: "rewrite_invocation"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "copy", arity: 1, static_only: true }
+    action: { template: "BlockBehaviour.Properties.ofFullCopy($arg0)" }
+
+  # --- Métodos fluent de Item.Properties ---
+  - id: "item-props-max-count"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.Item.Properties", method: "maxCount", arity: 1 }
+    action: { new_method: "stacksTo" }
+
+  - id: "item-props-max-damage"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.Item.Properties", method: "maxDamage", arity: 1 }
+    action: { new_method: "durability" }
+
+  - id: "item-props-fireproof"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.Item.Properties", method: "fireproof", arity: 0 }
+    action: { new_method: "fireResistant" }
+
+  - id: "item-props-registry-key"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.item.Item.Properties", method: "registryKey", arity: 1 }
+    action: { new_method: "setId" }
+
+  # --- Métodos fluent de BlockBehaviour.Properties ---
+  - id: "block-props-requires-tool"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "requiresTool", arity: 0 }
+    action: { new_method: "requiresCorrectToolForDrops" }
+
+  - id: "block-props-sounds"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "sounds", arity: 1 }
+    action: { new_method: "sound" }
+
+  - id: "block-props-hardness"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "hardness", arity: 1 }
+    action: { new_method: "destroyTime" }
+
+  - id: "block-props-luminance"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "luminance", arity: 1 }
+    action: { new_method: "lightLevel" }
+
+  - id: "block-props-non-opaque"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "nonOpaque", arity: 0 }
+    action: { new_method: "noOcclusion" }
+
+  - id: "block-props-no-collision"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "noCollision", arity: 0 }
+    action: { new_method: "noCollission" }
+
+  - id: "block-props-drops-nothing"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "dropsNothing", arity: 0 }
+    action: { new_method: "noLootTable" }
+
+  - id: "block-props-registry-key"
+    type: "rename_method"
+    match: { owner: "net.minecraft.world.level.block.state.BlockBehaviour.Properties", method: "registryKey", arity: 1 }
+    action: { new_method: "setId" }

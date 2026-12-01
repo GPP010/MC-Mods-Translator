@@ -1,0 +1,28 @@
+schema_version: "1.0"
+id: "fabric-1.21-identifiers-mojang"
+loader: "fabric"
+mappings_filter: "mojang"
+min_target: "1.21"
+max_target: "26.1"
+from_version: "1.20.2-1.20.6 (Mojang)"
+to_version: "1.21-1.21.11 (Mojang)"
+description: "Reemplaza constructores privados de ResourceLocation en MC 1.21+ por fromNamespaceAndPath/parse."
+
+rules:
+  - id: "mojang-121-rl-ctor-2"
+    type: "rewrite_constructor"
+    description: "new ResourceLocation(ns, path) -> ResourceLocation.fromNamespaceAndPath(ns, path)"
+    match:
+      owner: "net.minecraft.resources.ResourceLocation"
+      arity: 2
+    action:
+      template: "ResourceLocation.fromNamespaceAndPath($arg0, $arg1)"
+
+  - id: "mojang-121-rl-ctor-1"
+    type: "rewrite_constructor"
+    description: "new ResourceLocation(str) -> ResourceLocation.parse(str)"
+    match:
+      owner: "net.minecraft.resources.ResourceLocation"
+      arity: 1
+    action:
+      template: "ResourceLocation.parse($arg0)"

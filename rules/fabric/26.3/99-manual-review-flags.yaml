@@ -1,0 +1,99 @@
+schema_version: "1.0"
+id: "fabric-26.3-manual-review-flags"
+loader: "fabric"
+mappings_filter: "any"
+min_target: "26.1"
+from_version: "1.20.2-1.21.11"
+to_version: "26.1+"
+description: "Detecta APIs eliminadas en Fabric/MC 26.1-26.3, NBT legacy y Mixins sin Yarn."
+
+rules:
+  # --- APIs de Fabric eliminadas específicamente en Minecraft 26.3 ---
+  - id: "flag-removed-composting-registry"
+    type: "flag_manual_review"
+    severity: "error"
+    min_target: "26.3"
+    match: { type_fqn: "net.fabricmc.fabric.api.registry.CompostingChanceRegistry" }
+    action:
+      category: "fabric-api-removed"
+      reason: "CompostingChanceRegistry fue eliminado en Fabric API para MC 26.3."
+      suggestion: "Migrar a Data Components o data maps / registros vanilla de compostaje en 26.3."
+
+  - id: "flag-removed-fuel-registry"
+    type: "flag_manual_review"
+    severity: "error"
+    min_target: "26.3"
+    match: { type_fqn: "net.fabricmc.fabric.api.registry.FuelRegistry" }
+    action:
+      category: "fabric-api-removed"
+      reason: "FuelRegistry fue eliminado en Fabric API para MC 26.3."
+      suggestion: "Usar el sistema vanilla de FuelValues / data-driven fuel registry de 26.3."
+
+  - id: "flag-removed-potion-brewing-builder"
+    type: "flag_manual_review"
+    severity: "error"
+    min_target: "26.3"
+    match: { type_fqn: "net.fabricmc.fabric.api.registry.FabricPotionBrewingBuilder" }
+    action:
+      category: "fabric-api-removed"
+      reason: "FabricPotionBrewingBuilder fue eliminado en Fabric API 26.3."
+      suggestion: "Revisar el reemplazo de recetas de pociones en la documentación de Fabric 26.3."
+
+  - id: "flag-removed-strippable-registry"
+    type: "flag_manual_review"
+    severity: "error"
+    min_target: "26.3"
+    match: { type_fqn: "net.fabricmc.fabric.api.registry.StrippableBlockRegistry" }
+    action:
+      category: "fabric-api-removed"
+      reason: "StrippableBlockRegistry fue eliminado en Fabric API 26.3."
+      suggestion: "Migrar la interacción de descortezado al mecanismo vanilla de MC 26.3."
+
+  - id: "flag-removed-tillable-registry"
+    type: "flag_manual_review"
+    severity: "error"
+    min_target: "26.3"
+    match: { type_fqn: "net.fabricmc.fabric.api.registry.TillableBlockRegistry" }
+    action:
+      category: "fabric-api-removed"
+      reason: "TillableBlockRegistry fue eliminado en Fabric API 26.3."
+      suggestion: "Migrar la interacción de azada al mecanismo vanilla de MC 26.3."
+
+  - id: "flag-removed-flattenable-registry"
+    type: "flag_manual_review"
+    severity: "error"
+    min_target: "26.3"
+    match: { type_fqn: "net.fabricmc.fabric.api.registry.FlattenableBlockRegistry" }
+    action:
+      category: "fabric-api-removed"
+      reason: "FlattenableBlockRegistry fue eliminado en Fabric API 26.3."
+      suggestion: "Migrar la interacción de pala al mecanismo vanilla de MC 26.3."
+
+  # --- NBT legacy en ItemStack (26.1+) ---
+  - id: "flag-legacy-itemstack-get-nbt"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "getNbt" }
+    action:
+      category: "data-components"
+      reason: "ItemStack#getNbt() ya no existe; los datos del ítem usan DataComponents."
+      suggestion: "Usar stack.get(DataComponents.CUSTOM_DATA) o registrar un DataComponentType propio."
+
+  - id: "flag-legacy-itemstack-get-or-create-nbt"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { owner: "net.minecraft.world.item.ItemStack", method: "getOrCreateNbt" }
+    action:
+      category: "data-components"
+      reason: "ItemStack#getOrCreateNbt() ya no existe en versiones recientes."
+      suggestion: "Usar CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> ...) o un DataComponentType propio."
+
+  # --- Aviso de Mixins sin Yarn en MC 26.1+ ---
+  - id: "flag-general-mixins"
+    type: "flag_manual_review"
+    severity: "info"
+    match: { annotation: "org.spongepowered.asm.mixin.Mixin" }
+    action:
+      category: "mixin-review"
+      reason: "En MC 26.1+ desaparece el remapping Yarn; los strings `method = \"...\"` y `target = \"...\"` en @Inject deben usar nombres oficiales de Mojang."
+      suggestion: "Comprobar que los nombres de métodos dentro de anotaciones @Inject/@At coincidan con Mojang."

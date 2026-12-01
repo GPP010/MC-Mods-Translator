@@ -1,0 +1,99 @@
+schema_version: "1.0"
+id: "cross-forge-like-to-fabric"
+loader: "common"
+mappings_filter: "any"
+min_target: "1.20.2"
+from_version: "Forge/NeoForge 1.20.2+"
+to_version: "Fabric 1.20.2+"
+description: "Traduce utilidades de Forge/NeoForge a equivalentes de Fabric y marca APIs exclusivas para revisión."
+
+rules:
+  # --- Dist / EnvType ---
+  - id: "fl2f-forge-onlyin"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.api.distmarker.OnlyIn" }
+    action: { new_fqn: "net.fabricmc.api.Environment" }
+
+  - id: "fl2f-neoforge-onlyin"
+    type: "rename_type"
+    match: { old_fqn: "net.neoforged.api.distmarker.OnlyIn" }
+    action: { new_fqn: "net.fabricmc.api.Environment" }
+
+  - id: "fl2f-forge-dist"
+    type: "rename_type"
+    match: { old_fqn: "net.minecraftforge.api.distmarker.Dist" }
+    action: { new_fqn: "net.fabricmc.api.EnvType" }
+
+  - id: "fl2f-neoforge-dist"
+    type: "rename_type"
+    match: { old_fqn: "net.neoforged.api.distmarker.Dist" }
+    action: { new_fqn: "net.fabricmc.api.EnvType" }
+
+  - id: "fl2f-dist-dedicated-server"
+    type: "rename_field"
+    match: { owner: "net.fabricmc.api.EnvType", field: "DEDICATED_SERVER" }
+    action: { new_field: "SERVER" }
+
+  # --- Flags con equivalentes exactos en Fabric ---
+  - id: "fl2f-flag-subscribe-event"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { annotation: "net.neoforged.bus.api.SubscribeEvent" }
+    action:
+      category: "cross-loader-events"
+      reason: "Los listeners `@SubscribeEvent` de NeoForge/Forge no se registran automáticamente en Fabric."
+      suggestion: "Registrar el listener en `onInitialize()` mediante el evento de Fabric API equivalente (`UseBlockCallback`, `PlayerBlockBreakEvents`, `ServerTickEvents`, `ServerLifecycleEvents`, `CommandRegistrationCallback`)."
+
+  - id: "fl2f-flag-forge-subscribe-event"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { annotation: "net.minecraftforge.eventbus.api.SubscribeEvent" }
+    action:
+      category: "cross-loader-events"
+      reason: "Los listeners `@SubscribeEvent` de Forge requieren registro explícito con callbacks de Fabric API."
+      suggestion: "Sustituir por `UseBlockCallback.EVENT.register(...)`, `ServerTickEvents`, `ServerLifecycleEvents` o `CommandRegistrationCallback`."
+
+  - id: "fl2f-flag-capabilities"
+    type: "flag_manual_review"
+    severity: "error"
+    match: { type_fqn: "net.minecraftforge.common.capabilities.ICapabilityProvider" }
+    action:
+      category: "cross-loader-capabilities"
+      reason: "Forge `ICapabilityProvider` no existe en Fabric."
+      suggestion: "Usar Fabric Data Attachments API (`AttachmentRegistry`) o Cardinal Components API."
+
+  - id: "fl2f-flag-neoforge-attachments"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.neoforged.neoforge.attachment.AttachmentType" }
+    action:
+      category: "cross-loader-attachments"
+      reason: "NeoForge `AttachmentType` debe adaptarse a la API de Data Attachments de Fabric."
+      suggestion: "Usar `net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry`."
+
+  - id: "fl2f-flag-forge-config"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.minecraftforge.common.ForgeConfigSpec" }
+    action:
+      category: "cross-loader-config"
+      reason: "`ForgeConfigSpec` no viene incluido en Fabric."
+      suggestion: "Usar `ForgeConfigAPIPort` (para mantener la misma API), Cloth Config o MidnightLib."
+
+  - id: "fl2f-flag-neoforge-config"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.neoforged.neoforge.common.ModConfigSpec" }
+    action:
+      category: "cross-loader-config"
+      reason: "`ModConfigSpec` de NeoForge no viene incluido en Fabric."
+      suggestion: "Usar `ForgeConfigAPIPort`, Cloth Config o JSON/TOML directo en `FabricLoader.getInstance().getConfigDir()`."
+
+  - id: "fl2f-flag-neoforge-networking"
+    type: "flag_manual_review"
+    severity: "warning"
+    match: { type_fqn: "net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent" }
+    action:
+      category: "cross-loader-networking"
+      reason: "El registro de paquetes de NeoForge (`RegisterPayloadHandlersEvent`) difiere del de Fabric."
+      suggestion: "Registrar el mismo `CustomPacketPayload` en `PayloadTypeRegistry.playC2S()`/`playS2C()` y escuchar en `ServerPlayNetworking`/`ClientPlayNetworking`."

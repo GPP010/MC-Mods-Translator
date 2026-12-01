@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "samplemod",
+  "version": "${version}",
+  "name": "Sample Ruby Mod",
+  "description": "Mod Fabric de ejemplo para pruebas de migración",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.samplemod.SampleMod"
+    ]
+  },
+  "mixins": [
+    "samplemod.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric": "*"
+  }
+}

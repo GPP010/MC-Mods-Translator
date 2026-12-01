@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mc-mods-transformer.local/schemas/ast-rules.schema.json",
+  "title": "MC-Mods-Transformer AST Ruleset Schema",
+  "description": "Esquema formal para reglas deterministas de migración AST de mods de Minecraft.",
+  "type": "object",
+  "required": ["schema_version", "id", "loader", "from_version", "to_version", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "loader": {
+      "type": "string",
+      "enum": ["fabric", "neoforge", "common"]
+    },
+    "mappings_filter": {
+      "type": "string",
+      "enum": ["any", "yarn", "mojang"],
+      "default": "any"
+    },
+    "min_target": {
+      "type": "string",
+      "description": "Versión mínima objetivo (inclusiva), ej. '1.20.5', '1.21', '26.1'."
+    },
+    "max_target": {
+      "type": "string",
+      "description": "Versión máxima objetivo (exclusiva), ej. '26.1'."
+    },
+    "from_version": {
+      "type": "string"
+    },
+    "to_version": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "required": ["id", "type", "match", "action"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rename_package",
+            "rename_type",
+            "rename_method",
+            "rename_override",
+            "rename_field",
+            "rewrite_invocation",
+            "rewrite_constructor",
+            "flag_manual_review"
+          ]
+        },
+        "min_target": {
+          "type": "string"
+        },
+        "max_target": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warning", "error"],
+          "default": "info"
+        },
+        "priority": {
+          "type": "integer",
+          "default": 100
+        },
+        "match": {
+          "type": "object"
+        },
+        "action": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "rename_package" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "required": ["old_package"],
+                "properties": { "old_package": { "type": "string" } },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["new_package"],
+                "properties": { "new_package": { "type": "string" } },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rename_type" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "required": ["old_fqn"],
+                "properties": { "old_fqn": { "type": "string" } },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["new_fqn"],
+                "properties": { "new_fqn": { "type": "string" } },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rename_method" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "required": ["method"],
+                "properties": {
+                  "owner": { "type": "string" },
+                  "method": { "type": "string" },
+                  "arity": { "type": "integer", "minimum": 0 },
+                  "static_only": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["new_method"],
+                "properties": {
+                  "new_method": { "type": "string" },
+                  "add_imports": { "type": "array", "items": { "type": "string" } },
+                  "remove_imports": { "type": "array", "items": { "type": "string" } }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rename_field" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "required": ["field"],
+                "properties": {
+                  "owner": { "type": "string" },
+                  "field": { "type": "string" }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["new_field"],
+                "properties": {
+                  "new_field": { "type": "string" },
+                  "add_imports": { "type": "array", "items": { "type": "string" } }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rewrite_invocation" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "required": ["method"],
+                "properties": {
+                  "owner": { "type": "string" },
+                  "method": { "type": "string" },
+                  "arity": { "type": "integer", "minimum": 0 },
+                  "static_only": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["template"],
+                "properties": {
+                  "template": { "type": "string" },
+                  "add_imports": { "type": "array", "items": { "type": "string" } },
+                  "remove_imports": { "type": "array", "items": { "type": "string" } }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rewrite_constructor" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "required": ["owner"],
+                "properties": {
+                  "owner": { "type": "string" },
+                  "arity": { "type": "integer", "minimum": 0 }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["template"],
+                "properties": {
+                  "template": { "type": "string" },
+                  "add_imports": { "type": "array", "items": { "type": "string" } },
+                  "remove_imports": { "type": "array", "items": { "type": "string" } }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "flag_manual_review" } } },
+          "then": {
+            "properties": {
+              "match": {
+                "properties": {
+                  "annotation": { "type": "string" },
+                  "target_regex": { "type": "string" },
+                  "type_fqn": { "type": "string" },
+                  "method": { "type": "string" },
+                  "owner": { "type": "string" }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "required": ["reason"],
+                "properties": {
+                  "reason": { "type": "string" },
+                  "suggestion": { "type": "string" },
+                  "category": { "type": "string" }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
